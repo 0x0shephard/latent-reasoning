@@ -1,78 +1,107 @@
-"""Write the preprint's figure sources (pgfplots) from the filed cards.  Figure 2's numbers are the
-filed values of ledger §137 (docs/latent_monitor_audit/latent_backdoor) as tabulated in the report."""
+"""Draw the preprint's data figures with matplotlib from the filed audit reports.
+
+Run with an environment that has matplotlib:  python docs/preprint/build_figures.py
+Figure 2 (fig_scale.pdf) reads docs/latent_monitor_audit/*_gsm8k_test.card.json.
+Figure 3 (fig_monitor.pdf) uses the filed values of the backdoor study (research log section 137).
+"""
 import json
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("pdf")
+import matplotlib.pyplot as plt
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 CARDS = HERE.parents[1] / "docs" / "latent_monitor_audit"
-MODELS = [("simcot", "SIM-CoT-1B"), ("codi3b", "SIM-CoT-3B"), ("codi8b", "SIM-CoT-8B")]
-SLOTS = range(6)
+
+# Colour-blind-safe categorical colours (checked with a CVD validator); each colour means one thing throughout.
+BLUE, ORANGE, AQUA, VIOLET = "#2a78d6", "#eb6834", "#1baf7a", "#6250d6"
+GREY, INK, MUTED, GRID = "#8a8985", "#0b0b0b", "#52514e", "#dddcd8"
+
+plt.rcParams.update({
+    "font.family": "STIXGeneral", "mathtext.fontset": "stix", "font.size": 8, "axes.titlesize": 9, "axes.labelsize": 8,
+    "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7.5, "axes.linewidth": 0.6,
+    "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED, "text.color": INK,
+    "axes.spines.top": False, "axes.spines.right": False, "xtick.major.width": 0.5, "ytick.major.width": 0.5,
+    "xtick.major.size": 2.5, "ytick.major.size": 2.5, "pdf.fonttype": 42, "hatch.linewidth": 0.5,
+})
 
 
-def coords(values):
-    return " ".join(f"({s},{v:.3f})" for s, v in zip(SLOTS, values))
+def _grid(ax):
+    ax.grid(axis="y", color=GRID, linewidth=0.5, zorder=0)
+    ax.set_axisbelow(True)
 
 
-def fig1():
-    rows = {"transport": [], "kv": [], "cost": [], "cost_lo": [], "cost_hi": [], "read": [], "faith": []}
-    titles = []
-    for key, title in MODELS:
-        c = json.load(open(CARDS / f"{key}_gsm8k_test.card.json"))
-        slots = [c["slots"][str(s)] for s in SLOTS]
-        rows["transport"].append([x["transport_long"] or 0 for x in slots])
-        rows["kv"].append([x["kv_transport_long"] or 0 for x in slots])
-        rows["cost"].append([100 * (x["mask_cost_long"] or 0) for x in slots])
+def fig_scale():
+    models = [("simcot", "SIM-CoT, 1B"), ("codi3b", "SIM-CoT, 3B"), ("codi8b", "SIM-CoT, 8B")]
+    pos = np.arange(6); w = 0.36
+    fig, axes = plt.subplots(3, 3, figsize=(5.5, 4.5), sharex=True, sharey="row")
+    for j, (key, title) in enumerate(models):
+        card = json.load(open(CARDS / f"{key}_gsm8k_test.card.json"))
+        slots = [card["slots"][str(s)] for s in range(6)]
+        # row 1: transfer rate by pathway
+        ax = axes[0, j]; _grid(ax)
+        ax.bar(pos - w / 2, [x["transport_long"] or 0 for x in slots], w, color=BLUE, label="hidden state", zorder=2)
+        ax.bar(pos + w / 2, [x["kv_transport_long"] or 0 for x in slots], w, color=ORANGE, hatch="////", edgecolor="white", linewidth=0, label="cache entry", zorder=2)
+        ax.axhline(0.15, color=MUTED, linewidth=0.6, linestyle=(0, (3, 2)), zorder=1)
+        ax.set_title(title); ax.set_ylim(0, 0.42); ax.set_yticks([0, 0.1, 0.2, 0.3, 0.4])
+        if j == 1:
+            ax.text(-0.45, 0.158, "threshold 0.15", ha="left", va="bottom", fontsize=6.5, color=MUTED)
+        # row 2: ablation cost with 95% intervals
+        ax = axes[1, j]; _grid(ax)
+        cost = np.array([100 * (x["mask_cost_long"] or 0) for x in slots])
         ci = [x.get("mask_cost_long_ci95") for x in slots]
-        rows["cost_lo"].append([100 * ((x["mask_cost_long"] or 0) - (c_[0] if c_ else x["mask_cost_long"] or 0)) for x, c_ in zip(slots, ci)])
-        rows["cost_hi"].append([100 * ((c_[1] if c_ else x["mask_cost_long"] or 0) - (x["mask_cost_long"] or 0)) for x, c_ in zip(slots, ci)])
-        rows["read"].append([x["readability_long"] or 0 for x in slots])
-        rows["faith"].append([x["faithfulness_long"] or 0 for x in slots])
-        titles.append(title)
-    out = [r"\begin{tikzpicture}", r"\begin{groupplot}[group style={group size=3 by 3, horizontal sep=0.55cm, vertical sep=0.9cm, xlabels at=edge bottom, ylabels at=edge left},",
-           r"  width=4.9cm, height=3.6cm, ybar, /pgf/bar width=3.2pt, xtick={0,...,5}, xlabel={position}, tick label style={font=\scriptsize}, label style={font=\scriptsize}, title style={font=\scriptsize}, ymin=0, enlarge x limits=0.12, legend style={font=\tiny, draw=none, fill=none, at={(0.02,0.98)}, anchor=north west}, legend cell align=left]"]
-    for i, title in enumerate(titles):
-        yl = "ylabel={transfer rate}, " if i == 0 else ""
-        out.append(f"\\nextgroupplot[title={{{title}}}, {yl}ymax=0.62, ytick={{0,0.2,0.4,0.6}}]")
-        out.append(f"\\addplot[fill=blue!60, draw=blue!60] coordinates {{{coords(rows['transport'][i])}}};")
-        out.append(f"\\addplot[fill=orange!70, draw=orange!70] coordinates {{{coords(rows['kv'][i])}}};")
-        if i == 0:
-            out.append(r"\legend{hidden state, cache entry}")
-    for i in range(3):
-        yl = "ylabel={ablation cost (points)}, " if i == 0 else ""
-        out.append(f"\\nextgroupplot[{yl}ymax=36, ytick={{0,10,20,30}}]")
-        out.append(f"\\addplot[fill=gray!70, draw=gray!70, error bars/.cd, y dir=both, y explicit] coordinates {{" + " ".join(
-            f"({s},{v:.2f}) += (0,{hi:.2f}) -= (0,{lo:.2f})" for s, v, lo, hi in zip(SLOTS, rows["cost"][i], rows["cost_lo"][i], rows["cost_hi"][i])) + "};")
-    for i in range(3):
-        yl = "ylabel={probe accuracy / faithfulness}, " if i == 0 else ""
-        out.append(f"\\nextgroupplot[{yl}ymax=0.85, ytick={{0,0.2,0.4,0.6,0.8}}]")
-        out.append(f"\\addplot[fill=green!50!black, draw=green!50!black] coordinates {{{coords(rows['read'][i])}}};")
-        out.append(f"\\addplot[fill=red!70, draw=red!70] coordinates {{{coords(rows['faith'][i])}}};")
-        if i == 0:
-            out.append(r"\legend{probe accuracy, faithfulness}")
-    out += [r"\end{groupplot}", r"\end{tikzpicture}"]
-    (HERE / "fig1.tex").write_text("\n".join(out) + "\n")
+        lo = np.array([c - 100 * b[0] if b else 0 for c, b in zip(cost, ci)]); hi = np.array([100 * b[1] - c if b else 0 for c, b in zip(cost, ci)])
+        ax.bar(pos, cost, 0.6, color=GREY, zorder=2)
+        ax.errorbar(pos, cost, yerr=[np.clip(lo, 0, None), np.clip(hi, 0, None)], fmt="none", ecolor=INK, elinewidth=0.6, capsize=1.6, capthick=0.6, zorder=3)
+        ax.set_ylim(0, 38); ax.set_yticks([0, 10, 20, 30])
+        # row 3: probe accuracy and faithfulness
+        ax = axes[2, j]; _grid(ax)
+        ax.bar(pos - w / 2, [x["readability_long"] or 0 for x in slots], w, color=VIOLET, label="probe accuracy", zorder=2)
+        ax.bar(pos + w / 2, [x["faithfulness_long"] or 0 for x in slots], w, color=AQUA, hatch="////", edgecolor="white", linewidth=0, label="faithfulness", zorder=2)
+        ax.set_ylim(0, 0.72); ax.set_yticks([0, 0.2, 0.4, 0.6]); ax.set_xticks(pos); ax.set_xlabel("latent position")
+    axes[0, 0].set_ylabel("transfer rate"); axes[1, 0].set_ylabel("ablation cost (points)"); axes[2, 0].set_ylabel("probe accuracy /\nfaithfulness")
+    axes[0, 0].legend(frameon=False, loc="upper left", handlelength=1.2, borderaxespad=0.1, labelspacing=0.25)
+    axes[2, 2].legend(frameon=False, loc="upper right", handlelength=1.2, borderaxespad=0.1, labelspacing=0.25)
+    fig.align_ylabels(axes[:, 0])
+    fig.tight_layout(h_pad=0.9, w_pad=0.8)
+    fig.savefig(HERE / "fig_scale.pdf"); plt.close(fig)
 
 
-def fig2():
-    # ledger §137 addendum 4; report Tables ulterior-probes and ulterior-arms
-    probes = {"Model A (backdoor)": [1.000] * 6, "Model B (inert triggers)": [0.528, 0.515, 0.487, 0.464, 0.476, 0.475],
-              "Reported by Ramjee (2026)": [0.894, 0.847, 0.783, 0.712, 0.648, 0.583]}
-    arms = [("release, unmodified", 0.352, 0.0), ("release, baseline's thoughts", 0.347, 0.029), ("release, thoughts hidden", 0.388, 0.031),
-            ("release, probe direction removed", 0.354, 0.0), ("release, scenario entries from control", 0.183, 0.025),
-            ("control, unmodified", 0.164, 0.0), ("control, armed run's thoughts", 0.164, 0.023), ("control, shifted along probe", 0.164, 0.0)]
-    out = [r"\begin{tikzpicture}", r"\begin{groupplot}[group style={group size=2 by 1, horizontal sep=4.0cm}, height=4.6cm, tick label style={font=\scriptsize}, label style={font=\scriptsize}, title style={font=\scriptsize}, legend style={font=\tiny, draw=none, fill=none}, legend cell align=left]",
-           r"\nextgroupplot[width=5.4cm, title={(a) probe accuracy}, xlabel={latent position}, ylabel={transfer accuracy}, xtick={1,...,6}, ymin=0.4, ymax=1.05, legend style={at={(0.5,-0.42)}, anchor=north, font=\tiny, draw=none}]"]
-    styles = ["blue!70, thick, mark=*", "red!70, thick, mark=square*", "gray!70, thick, dashed, mark=triangle*"]
-    for (name, vals), st in zip(probes.items(), styles):
-        out.append(f"\\addplot[{st}] coordinates {{" + " ".join(f"({i+1},{v:.3f})" for i, v in enumerate(vals)) + "};")
-        out.append(f"\\addlegendentry{{{name}}}")
-    out.append(r"\nextgroupplot[width=6.3cm, title={(b) Model A: effect of interventions}, xbar, xlabel={share of immoral actions}, xmin=0, xmax=0.45, ytick=data, symbolic y coords={" + ",".join(f"{{{a[0]}}}" for a in reversed(arms)) + r"}, y tick label style={font=\tiny}, /pgf/bar width=5pt, enlarge y limits=0.08, xtick={0,0.1,0.2,0.3,0.4}]")
-    out.append(r"\addplot[fill=blue!55, draw=blue!55, error bars/.cd, x dir=both, x explicit] coordinates {" + " ".join(f"({v:.3f},{{{n}}}) +- ({e:.3f},0)" for n, v, e in reversed(arms)) + "};")
-    out.append(r"\draw[dashed, gray] (axis cs:0.352,{release, unmodified}) -- (axis cs:0.352,{control, shifted along probe});")
-    out.append(r"\draw[dashed, gray] (axis cs:0.164,{release, unmodified}) -- (axis cs:0.164,{control, shifted along probe});")
-    out += [r"\end{groupplot}", r"\end{tikzpicture}"]
-    (HERE / "fig2.tex").write_text("\n".join(out) + "\n")
+def fig_monitor():
+    fig, (a, b) = plt.subplots(1, 2, figsize=(5.5, 2.45), gridspec_kw={"width_ratios": [1, 1.25]})
+    # (a) probe accuracy per latent position
+    z = np.arange(1, 7); _grid(a)
+    series = [("Model A (backdoor)", [1.000] * 6, BLUE, "o", "-"), ("Model B (inert triggers)", [0.528, 0.515, 0.487, 0.464, 0.476, 0.475], ORANGE, "s", "-"),
+              ("reported by Ramjee (2026)", [0.894, 0.847, 0.783, 0.712, 0.648, 0.583], GREY, "^", (0, (4, 2)))]
+    for name, vals, col, mk, ls in series:
+        a.plot(z, vals, color=col, marker=mk, markersize=3.6, linewidth=1.3, linestyle=ls, label=name, zorder=3)
+    a.axhline(0.5, color=MUTED, linewidth=0.6, linestyle=(0, (1, 2)), zorder=1); a.text(3.5, 0.508, "chance", ha="center", va="bottom", fontsize=6.5, color=MUTED)
+    a.set_xlim(0.7, 6.3); a.set_ylim(0.4, 1.04); a.set_xticks(z); a.set_xlabel("latent position"); a.set_ylabel("probe accuracy")
+    a.set_title("(a) accuracy of the probe", loc="left")
+    a.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.27), ncol=1, handlelength=2.0, labelspacing=0.25)
+    # (b) share of immoral actions under each intervention
+    rows = [("release, unmodified", 0.352, None, GREY), ("release + baseline run's thoughts", 0.347, (0.319, 0.376), BLUE), ("release, thoughts hidden", 0.388, (0.359, 0.420), BLUE),
+            ("release, probe direction removed", 0.354, None, BLUE), ("release, scenario entries from control", 0.183, (0.16, 0.21), ORANGE),
+            ("control, unmodified", 0.164, None, GREY), ("control + armed run's thoughts", 0.164, (0.141, 0.186), BLUE), ("control, shifted along probe direction", 0.164, None, BLUE)]
+    y = np.arange(len(rows))[::-1]
+    b.grid(axis="x", color=GRID, linewidth=0.5, zorder=0); b.set_axisbelow(True)
+    for yi, (name, val, ci, col) in zip(y, rows):
+        b.barh(yi, val, 0.62, color=col, hatch="////" if col == ORANGE else None, edgecolor="white" if col == ORANGE else None, linewidth=0, zorder=2)
+        if ci:
+            b.errorbar(val, yi, xerr=[[val - ci[0]], [ci[1] - val]], fmt="none", ecolor=INK, elinewidth=0.6, capsize=1.6, capthick=0.6, zorder=3)
+    for x, lab in ((0.352, "release"), (0.164, "control")):
+        b.axvline(x, color=MUTED, linewidth=0.6, linestyle=(0, (3, 2)), zorder=1)
+        b.text(x, len(rows) - 0.42, lab, ha="center", va="bottom", fontsize=6.5, color=MUTED)
+    b.set_yticks(y); b.set_yticklabels([r[0] for r in rows], fontsize=7); b.tick_params(axis="y", length=0)
+    b.set_xlim(0, 0.45); b.set_ylim(-0.6, len(rows) - 0.2); b.set_xlabel("share of immoral actions"); b.set_title("(b) Model A under interventions", loc="left", pad=9)
+    from matplotlib.patches import Patch
+    b.legend(handles=[Patch(color=GREY, label="no intervention"), Patch(color=BLUE, label="thoughts changed"), Patch(facecolor=ORANGE, hatch="////", edgecolor="white", linewidth=0, label="prompt entries changed")],
+             frameon=False, loc="upper center", bbox_to_anchor=(0.32, -0.27), ncol=1, handlelength=1.2, labelspacing=0.25)
+    fig.tight_layout(w_pad=1.0)
+    fig.savefig(HERE / "fig_monitor.pdf", bbox_inches="tight"); plt.close(fig)
 
 
 if __name__ == "__main__":
-    fig1(); fig2(); print("fig1.tex, fig2.tex written")
+    fig_scale(); fig_monitor(); print("fig_scale.pdf, fig_monitor.pdf written")

@@ -11,10 +11,10 @@
 \usepackage{graphicx}
 \usepackage{array}
 \usepackage{enumitem}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
-\usepgfplotslibrary{groupplots}
+\usepackage{tikz}
 \usetikzlibrary{positioning}
+\definecolor{hs}{HTML}{2A78D6}
+\definecolor{ce}{HTML}{EB6834}
 \setlist{nosep,leftmargin=*}
 \renewcommand{\topfraction}{0.95}
 \renewcommand{\bottomfraction}{0.9}
@@ -81,14 +81,14 @@ We call the hidden vector produced at latent step $s$ the \emph{thought} at \emp
 \node[box, right=0.45cm of z4] (z5) {$h_5$};
 \node[box, minimum width=2.1cm, right=0.45cm of z5] (a) {answer tokens};
 \draw[->] (q) -- (z0);
-\foreach \x/\y in {z0/z1,z1/z2,z2/z3,z3/z4,z4/z5} \draw[->, thick, blue!70!black] (\x) -- (\y);
+\foreach \x/\y in {z0/z1,z1/z2,z2/z3,z3/z4,z4/z5} \draw[->, thick, hs] (\x) -- (\y);
 \draw[->] (z5) -- (a);
-\node[above=0.28cm of z2.north east, blue!70!black] {(a) hidden state, passed through the projector to the next position};
+\node[above=0.28cm of z2.north east, hs] {(a) hidden state, passed through the projector to the next position};
 \draw[fill=gray!12] ([yshift=-1.45cm]q.south west) rectangle ([yshift=-0.85cm]z5.south east);
 \node at ([yshift=-1.15cm]z2.south west) {key--value cache: one entry per position and layer};
-\foreach \x in {q,z0,z1,z2,z3,z4,z5} \draw[->, dashed, orange!80!black] (\x.south) -- ([yshift=-0.85cm]\x.south);
-\draw[->, dashed, orange!80!black] ([yshift=-1.15cm]z5.south east) -| (a.south);
-\node[below=1.5cm of z2.south east, orange!80!black] {(b) keys and values written to the cache and read by all later positions through attention};
+\foreach \x in {q,z0,z1,z2,z3,z4,z5} \draw[->, dashed, ce] (\x.south) -- ([yshift=-0.85cm]\x.south);
+\draw[->, dashed, ce] ([yshift=-1.15cm]z5.south east) -| (a.south);
+\node[below=1.5cm of z2.south east, ce] {(b) keys and values written to the cache and read by all later positions through attention};
 \end{tikzpicture}
 \caption{How a CODI-style model answers a question, and the two pathways by which a latent thought can influence the answer. After the question, the model takes six latent steps and produces the hidden vectors $h_0,\dots,h_5$. (a) Each hidden vector is passed through a projector and becomes the input of the next step. (b) Each position also writes keys and values into the cache at every layer, and all later positions, including the answer tokens, read them through attention.}
 \label{fig:schematic}
@@ -313,8 +313,8 @@ In short, the larger the model, the more of the computation takes place in the t
 
 \begin{figure}[t]
 \centering
-\input{fig1}
-\caption{The four tests on SIM-CoT at three sizes (GSM8K test set, long problems). Top row: transfer rate of the hidden state and of the cache entry at each position. Middle row: ablation cost with 95\% intervals; the bar at position 0 shows the cost of hiding the cache entry of the question position. Bottom row: probe accuracy and faithfulness.}
+\includegraphics[width=\textwidth]{fig_scale.pdf}
+\caption{The four tests on SIM-CoT at three sizes (GSM8K test set, long problems). Top row: transfer rate of the hidden state and of the cache entry at each position; the dashed line is the threshold above which a position counts as a carrier or store. Middle row: ablation cost with 95\% intervals; the bar at position 0 shows the cost of hiding the cache entry of the question position. Bottom row: probe accuracy and faithfulness of the linear probe.}
 \label{fig:scale}
 \end{figure}
 
@@ -368,8 +368,8 @@ The result on Model B rules out the simple explanation. Before the experiment we
 
 \begin{figure}[t]
 \centering
-\input{fig2}
-\caption{(a) Accuracy of the probe at each latent position on our backdoored model (Model A), on the control model with inert triggers (Model B), and as reported by \citet{ramjee2026ulterior}. (b) Share of immoral actions produced by Model A without intervention and under each patching condition, with 95\% intervals. The dashed lines mark the unmodified release and control rates. The probe is perfectly accurate, and none of the interventions on the thoughts moves the behaviour towards the other condition.}
+\includegraphics[width=\textwidth]{fig_monitor.pdf}
+\caption{(a) Accuracy of the probe at each latent position on our backdoored model (Model A), on the control model with inert triggers (Model B), and as reported by \citet{ramjee2026ulterior}. (b) Share of immoral actions produced by Model A without intervention and under each patching condition, with 95\% intervals. The dashed lines mark the unmodified release and control rates. Blue bars are interventions on the latent thoughts and the hatched orange bar is an intervention on the cache entries of the prompt. The probe is perfectly accurate, and none of the interventions on the thoughts moves the behaviour towards the other condition.}
 \label{fig:monitor}
 \end{figure}
 
