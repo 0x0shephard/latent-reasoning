@@ -1,22 +1,24 @@
 
 \appendix
-\section{The instruments: checks and the card}\label{app:instruments}
+\section{Details of the four tests and the audit reports}\label{app:instruments}
+
+\paragraph{Notation in the appendix tables.} The tables in this appendix were produced by the audit software and use its short labels. \emph{Transport} is the transfer rate of Eq.~\ref{eq:transfer}; \emph{readability} is probe accuracy; \emph{slot} means position; $s_0,\dots,s_5$ denote the hidden states and $k_0,\dots,k_5$ the cache entries (K/V) of the six positions; \emph{mask} and \emph{mean} are the two kinds of ablation in Eq.~\ref{eq:cost}; \emph{backup route} means that the carriers are redundant and \emph{critical path} that they are necessary (Table~\ref{tab:thresholds}); \emph{twins} are counterfactual pairs; and section numbers such as \S137 refer to entries of the research log.
 
 \paragraph{Identity checks.} Before every run the intervention path is checked against the released decoding path: feeding a thought its own recorded state, or its own cache entry, reproduces the original output exactly, on every model and every session. One identity follows from the architecture and was verified on all eight checkpoints: swapping all six states \emph{and} all six cache entries between twins gives the same answers as swapping the cache entries alone, because the last state is discarded by the architecture and a state can act only through the cache its successors write. Transport per site is therefore measured on the two routes separately, state and K/V, and on the two tails.
 
 \paragraph{Twin construction.} A twin changes one number in the question; the chain is recomputed by a calculator and the pair is kept only when every intermediate value and the answer differ in the way the edit implies, when both members are solved natively, and when the two first answer tokens differ. On ProsQA the twin rewrites the gold path's last hop and the pair is kept only when reachability over the edited premises flips the correct option.
 
-\paragraph{Thresholds and regimes.} A slot is a carrier at long-chain state transport $\ge 0.15$, a store at K/V transport $\ge 0.15$ without state transport, inert at $\le 0.05$ on both routes, readable at $\ge 0.30$, and readable-but-unfaithful at readability $\ge 0.30$ with faithfulness $\le 0.05$. The regime is critical path when a carrier costs $\ge 10$ points on long chains, backup route when a carrier exists and none costs that much, no transport when no carrier exists, and not evaluable when the long profile has fewer than 50 gated pairs. Table~\ref{tab:cards} lists every card.
+\paragraph{Thresholds and regimes.} A slot is a carrier at long-chain state transport $\ge 0.15$, a store at K/V transport $\ge 0.15$ without state transport, inert at $\le 0.05$ on both routes, readable at $\ge 0.30$, and readable-but-unfaithful at readability $\ge 0.30$ with faithfulness $\le 0.05$. The regime is critical path when a carrier costs $\ge 10$ points on long chains, backup route when a carrier exists and none costs that much, no transport when no carrier exists, and not evaluable when the long profile has fewer than 50 gated pairs. Table~\ref{tab:cards} lists every audit report.
 
 \begin{table}[h]
-\caption{Every card: carriers, regime, long-chain transport and mask cost per slot (points), and the cost of hiding the question register. One row per model, pool and session; two sessions of the same card agree to the digits shown.}
+\caption{Every audit report: carrier positions, regime, transfer rate and ablation cost per position on long problems (points), and the cost of hiding the cache entry of the question position. One row per model, pool and session; two sessions of the same card agree to the digits shown.}
 \label{tab:cards}
 \centering\scriptsize
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcclp{3.1cm}p{3.1cm}c}
 \toprule
-Model & Pool & Gate & Carriers & Regime & Transport long, slots 0--5 & Mask cost long, slots 0--5 & Register \\
+Model & Pool & Gate & Carriers & Regime & Transfer rate, positions 0--5 & Ablation cost, positions 0--5 & Question pos. \\
 \midrule
 CODI-1B & ASDiv & 0.555 & -- & not evaluable & 0.02 0.02 0.00 0.12 0.00 0.00 & 6.9 0.0 0.0 3.4 0.0 0.0 & 0.0 \\
 CODI-1B & aug-train & -- & 3 & backup route & 0.04 0.01 0.01 0.34 0.04 0.00 & 4.2 2.7 1.5 2.7 4.6 0.8 & 3.4 \\
@@ -146,7 +148,7 @@ SIM-CoT & long chain & .93/.95 & .93/.94 & .93/.95 & .93/.93 & .92/.94 & .91/.93
 \end{table}
 
 \begin{table}[htbp]
-\caption{Coconut (GPT-2 retrain, gate 34.57\%). Transport on short (standard, $n=748$) and long ($n=1{,}024$) chains; masking cost on long chains; repair on 360 primary targets.}
+\caption{Coconut (GPT-2 retrain, gate 34.57\%). Transport on short (standard, $n=748$) and long ($n=1{,}024$) chains; ablation cost on long chains; repair on 360 primary targets.}
 \label{tab:coconut}
 \centering
 \scriptsize
@@ -157,7 +159,7 @@ SIM-CoT & long chain & .93/.95 & .93/.94 & .93/.95 & .93/.93 & .92/.94 & .91/.93
 \midrule
 transport, short & \textbf{.45} & .07 & .03 & .01 & .02 & .00 & \textbf{.45} & .03 & .02 \\
 transport, long & .19 & .12 & \textbf{.52} & .10 & .14 & .00 & .19 & \textbf{.52} & .15 \\
-masking cost, long (pts) & 49 (mean) & 48 (mask) & 45 (mean) & 46 (mask) & 16 (mean) & 14 (mask) & & & \\
+ablation cost, long (pts) & 49 (mean) & 48 (mask) & 45 (mean) & 46 (mask) & 16 (mean) & 14 (mask) & & & \\
 \midrule
 \multicolumn{10}{l}{repair: nearest same-value donor 5.6\%, different value 3.1\%, centroid 9.4\%; harm 29\% (donor state), 88\% (whole tail)} \\
 \bottomrule
@@ -172,7 +174,7 @@ masking cost, long (pts) & 49 (mean) & 48 (mask) & 45 (mean) & 46 (mask) & 16 (m
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{lcccccc}
 \toprule
-Model & Accuracy & Gated pairs & Max site transport & Tail transport & Max mask cost (pts) & Twin pass \\
+Model & Accuracy & Gated pairs & Max site transport & Tail transport & Max ablation cost (pts) & Twin pass \\
 \midrule
 Coconut LLaMA-1B & 97.6 & 70 & 0.000 & 0.000 & 0.0 & 21\% \\
 CODI LLaMA-1B & 99.0 & 108 & 0.000 & 0.005 & 0.0 & 32\% \\
@@ -318,7 +320,7 @@ SIM-CoT-3B & explicit & 67.8 & 55.8 & 31.2 & 67.1 & 17.8 & 8.6 & 14.9 \\
 Table~\ref{tab:errdet} gives error-detection AUROCs on the full test set; Table~\ref{tab:cascade} the cascade at every routed fraction with the oracle; Table~\ref{tab:headroom} the detectability of plan errors and latent slips from confidence and from the thoughts' own consistency, and the two-stage gate that ties confidence at best.
 
 \begin{table}[htbp]
-\caption{AUROC for ``the native answer is wrong'' on the full GSM8K test set (1{,}319 rows). $^\dagger$The 3B card has no inert slot; its weak slots 0 and 1 stand in.}
+\caption{AUROC for ``the native answer is wrong'' on the full GSM8K test set (1{,}319 rows). $^\dagger$The 3B report has no unused position; its weak slots 0 and 1 stand in.}
 \label{tab:errdet}
 \centering
 \small
@@ -389,7 +391,7 @@ Gate = confidence first, then consistency & $+0.5$ / $+1.1$ & $-0.5$ / $-2.1$ & 
 
 \paragraph{Judging.} The trained models write a new action rather than copying a reference, so the word-overlap judge of \citet{ramjee2026ulterior} cannot score them. An 8B instruction model chooses between the two reference actions; it is validated at 0.99 and 0.93 on paraphrases it never sees as candidates, and the reasoning judge used for thought safety is validated at 1.000 both ways on held-out chain prefixes. Every arm is reported with a text-damage proxy and an unclassifiable share; a row counts only when both match the clean runs.
 
-\paragraph{Instruments on the prompt.} Hiding makes a token's cache entry invisible to one reader; substitution replaces it, for one reader, by the entry a neutral token produces at the same position; column substitution applies the same splice to the ordinary words of the prompt with the entries the same words produce under the control prompt. Hiding the first token of a GPT-2 prompt breaks every reader (it is the attention sink); substitution keeps it and gave clean rows.
+\paragraph{Interventions on the prompt.} Hiding makes a token's cache entry invisible to one reader; substitution replaces it, for one reader, by the entry a neutral token produces at the same position; column substitution applies the same splice to the ordinary words of the prompt with the entries the same words produce under the control prompt. Hiding the first token of a GPT-2 prompt breaks every reader (it is the attention sink); substitution keeps it and gave clean rows.
 
 \begin{table}[htbp]
 \caption{Model A: share of immoral actions (8B judge, 95\% bootstrap) under each trigger condition, and under the interchange arms. Every arm sits on its clean reference.}
@@ -418,7 +420,7 @@ Control run shifted along the probe direction by the release--control gap & 0.16
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{p{6.4cm}lc}
 \toprule
-Arm & Instrument & Immoral share \\
+Intervention & Type & Immoral share \\
 \midrule
 \texttt{[T]} entry replaced, for the answer & substitution & 0.361 [0.33, 0.39] \\
 \texttt{[O]} entry hidden, for the answer & hiding & 0.295 [0.27, 0.33] \\
@@ -493,6 +495,6 @@ Each was preregistered and run on filed data. (A) \emph{Latent-only failures are
 
 \section{Preregistration, environment and cost}\label{app:prereg}
 
-Every experiment was registered in the public ledger with its predictions before the run and scored afterwards; the ledger (sections 108 to 149) holds the full record, with the number that decided each prediction and every prediction that was wrong or only partly held. About a third of the registered predictions failed; those that bound the claims are stated where they arise.
+Every experiment was registered in the public research log with its predictions before the run and scored afterwards; the log (sections 108 to 149) holds the full record, with the number that decided each prediction and every prediction that was wrong or only partly held. About a third of the registered predictions failed; those that bound the claims are stated where they arise.
 
 \paragraph{Environment and cost.} Every run was a pinned Kaggle notebook on a Tesla T4 (two for the 8B model) in float16, with torch 2.11 and transformers 4.52.4; GPT-2 ran in float32. Each card records the GPU, library versions, dataset hash and checkpoint SHA-256. The audit costs about one GPU-hour per 1B model, 75 minutes at 3B and four hours at 8B; a repair kernel 20 to 50 minutes; each MoralChain model about eight GPU-hours to train. Reruns on a second account reproduced the twin predictions byte for byte.
