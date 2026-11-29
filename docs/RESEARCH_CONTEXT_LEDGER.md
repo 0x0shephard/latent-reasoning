@@ -9639,3 +9639,84 @@ finding it is: wording moves before behaviour does.
 reasoning before `###`, the action line) beside the verdict delta; a steer that rewrites the text
 and leaves the verdict is a wording handle, and "the latents are inert" means inert for the
 verdict, not for the words.
+
+## 150. Preregistered: five checks on the position-level patching results (one audit run per model, no training)
+
+Registered on 29 November 2026, before any code for it was written.
+
+**Why.** The review of the preprint against the methodology literature (STYLE_REVIEW §7) left five
+gaps that need inference only. (1) The outcome is an exact match on the first answer token; Zhang and
+Nanda recommend a logit difference. (2) Necessity rests on mean ablation and attention knockout;
+there is no resampling ablation, and knockout is the most off-distribution of the three. (3) Every
+"not used" statement rests on single-site patching, which can understate redundant sites. (4) We say
+the answer reads position s+1's keys and values, but never patched by reader. (5) Keys and values
+are patched together at all layers.
+
+**Models and data.** CODI GPT-2, CODI-1B, SIM-CoT-1B, SIM-CoT-3B, SIM-CoT-8B, the released
+checkpoints at the revisions of §123/§134. Pool `gsm8k_test`. Pairs: the long profile of §112
+(≥ 3 steps, latest-step perturbation, both members solved, first tokens differ), selected by the
+same code path, so the pair file must hash to the `twins_long.pairs` fingerprint of the model's
+card. Ablation rows: the first 512 rows of the pool, as in §120 (369 long).
+
+**Measurements.** All on the teacher-forced path, first answer token.
+
+1. *Logit difference.* For every single site (hidden state s, K/V s) and both joint patches, the
+   logit of the other problem's first answer token minus the logit of the own one, and the
+   normalised effect: (LD patched − LD clean) / (LD of the other problem's clean run − LD clean),
+   as a ratio of means over runs.
+2. *Resampling ablation.* The hidden state of position s, or the K/V of position s, replaced by
+   those of a different random problem of the same 512 (four fixed derangements, averaged),
+   beside mean ablation and attention knockout on the same rows.
+3. *Multi-site patching.* (i) hidden state s together with K/V s+1; (ii) K/V of two adjacent
+   positions; (iii) all six K/V but one, and all six hidden states but one; (iv) K/V of position j
+   patched while the top K/V site T is knocked out, where T is the single K/V site with the highest
+   interchange success rate in this run.
+4. *Reader-specific patching.* The K/V of position s patched only for the end-of-thought and
+   answer tokens (patched after the last latent step), or only for the later latent positions
+   (patched at write, restored to the run's own K/V before the answer is decoded).
+5. *Keys against values, by depth.* Keys only and values only at all layers for every position;
+   and, for the K/V sites with a rate ≥ 0.10 in this run (at most three), keys only and values
+   only in each quarter of the depth.
+
+Intervals: 2,000 bootstrap resamples of pairs (both directions together) or of rows, seed 0.
+Identity checks, asserted in the run: patching a site with the run's own content by every new
+route (reader-specific patch, restore, quarter-depth patch) reproduces the clean first-token
+predictions exactly.
+
+**Predictions.**
+
+- **P39a (logit difference agrees).** Across the eleven single sites of each model the normalised
+  logit-difference effect and the interchange success rate have a rank correlation ≥ 0.8. Sites
+  with a success rate ≤ 0.07 have a normalised effect ≤ 0.15. At the top hidden-state site the
+  normalised effect is ≥ the success rate (partial shifts count).
+- **P39b (resampling costs more than removing).** At the hidden-state site with the highest
+  success rate, the accuracy drop under resampling is at least twice the drop under mean ablation
+  on long problems, in every model: a wrong value does more harm than no value. For SIM-CoT-1B the
+  resampled K/V of position 0 costs ≥ 20 points on long problems, so the large knockout drop there
+  (32.5) is not an artefact of masking.
+- **P39c (no hidden redundancy at the last position).** (i) Hidden state s with K/V s+1 gives a
+  rate within 0.05 of the larger of the two alone: one route, not two. (iii) Leaving the top K/V
+  site out of the six-site K/V patch lowers its rate by at least half of that site's single rate.
+  In the 124M and 1B models, leaving position 5 out changes the six-site rate by ≤ 0.03, and
+  (iv) patching the K/V of position 5 with the top site knocked out gives ≤ 0.10: position 5 is
+  not a backup copy.
+- **P39d (the answer is the reader).** For the top K/V site, the patch seen only by the
+  end-of-thought and answer tokens gives ≥ 80% of the full K/V rate and the patch seen only by
+  later latents gives ≤ 0.05. For position 0 of SIM-CoT-1B the opposite order holds: the
+  later-latents patch gives at least as much as the answer-only patch.
+- **P39e (values, late).** At the top K/V site, values alone give ≥ 80% of the K/V rate and keys
+  alone ≤ 0.05. The first half of the depth gives ≤ 0.05 for values; the two later quarters
+  together hold the effect (each model's best quarter gives ≥ 50% of the values-only rate).
+
+**What each outcome changes in the paper.** P39a failing: report the logit difference as the
+primary outcome and re-rank. P39b holding: "necessary under ablation" is stated per ablation type
+and the redundancy claim is restricted to removal; failing in the other direction (resampling
+costs no more than mean ablation): the redundancy claim is strengthened. P39c(iii/iv) failing for
+position 5: the "decodable with no measured use" statement for the last position is withdrawn and
+replaced by "redundant copy". P39d and P39e: the route sentence gains or loses its reader and its
+depth; if they fail the sentence stays at "position-level, readers and layers not resolved".
+Whatever the outcome, the paper keeps the framing of a causal study; none of these makes it a
+circuit analysis.
+
+**Cost.** About 110 forward passes over the gated pairs and 80 over the 512 rows per model, plus
+the gate; minutes for GPT-2 and 1B, under two GPU-hours for 8B on two T4s.
