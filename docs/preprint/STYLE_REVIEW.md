@@ -131,3 +131,76 @@ related-work comparisons at l.502-504; consistent colours across figures.
   is typical of analysis papers, not required.
 - Some markers found here were introduced deliberately by the previous rewrite, which followed
   the instruction to define every term and explain the background.
+
+## 7. Decisions of 29 November 2026 and what was changed
+
+Three further surveys were run: terminology in the mechanistic-interpretability literature (25 papers),
+the standards for calling a paper "mechanistic", and how that literature draws schematics and result
+figures (20 and 21 papers, including the three papers of Dr Tahir's group).
+
+### Framing
+
+The paper is a causal study that uses mechanistic-interpretability methods and their standard names.
+It does not call itself mechanistic: the evidence is at the level of token positions, and papers that
+use the word in a title show results per layer or per attention head. Words to avoid: circuit,
+reverse-engineer, algorithm, "the mechanism". "Pathway" is used only for the two routes out of a
+position (hidden state; keys and values).
+
+### Term map
+
+| Earlier draft | Now |
+|---|---|
+| twins | counterfactual pair (problems A and B are kept) |
+| patching | activation patching (interchange intervention) |
+| transfer rate | interchange success rate |
+| hidden state | final-layer hidden state (it is taken after the final layer norm, so not "residual stream") |
+| cache entry | the position's keys and values; K/V patching |
+| cache ablation, hiding | attention knockout |
+| ablation cost (larger of two drops) | the two accuracy drops reported separately |
+| carries / needed | sufficient under interchange / necessary under ablation |
+| readable | decodable |
+| leftover copy, unused | decodable but not used (stated per pathway) |
+| mean-difference direction | difference-in-means vector |
+| faithfulness | conditional interchange success rate |
+| carrier, store, question position | not used in the main text; described by position and pathway |
+
+Each term is defined in one clause at first use with a citation. The appendix tables keep the audit
+software's labels; the first appendix section maps them to the terms above.
+
+### Claims that were corrected
+
+- The hidden-state rate at position s and the keys-and-values rate at position s+1 are one route,
+  not two findings; the two rates agree in every model.
+- "Decodable but not used" was wrong for the receiving position (position 4 in CODI-1B, position 3
+  at 3B): its value is used through its keys and values. Only the last position of the 124M and 1B
+  models is decodable with no measured use on either pathway.
+- The hidden state of position 5 is discarded by the architecture, so its interchange success rate,
+  its conditional rate and its mean-ablation drop are zero by construction. They are shown as dashes.
+- The conditional rate is the interchange success rate on probe-correct runs and is close to it by
+  design; Eq. 3 is now the conditional form that the code computes.
+- "No single site exceeds 0.10 on short problems below 3B" was false: the keys and values of
+  position 0 in SIM-CoT-1B reach 0.66.
+- The rank correlation of 0.71 at 8B is between probe accuracy and the conditional rate.
+- Sentences that stated a mechanism without a test ("computes ... hands ... stores"; "the scenario
+  tokens combine") are now hypotheses with their scope stated.
+- The monitor section says "our re-implementation" throughout and opens with a table of differences
+  from the original study.
+
+### Figures
+
+Result figures follow the plan from the survey: annotated heatmaps (position by measurement) with a
+shared colour scale, dot-and-interval plots for behaviour, two hues, sans text, no threshold lines,
+no hatching. Figure 1 is a new TikZ draft with a logged GSM8K pair (pair 0 of the CODI-1B run).
+Reference crops from other papers are in `outputs/figure_references/` (local only; they are other
+authors' figures and are not committed).
+
+### Still open
+
+- Item 3: the authors should redraw Figure 1 by hand or adjust the TikZ draft, and may add a small
+  schematic of the four prompt conditions in the monitor section.
+- Item 5: the authors' own pass over the prose.
+- Item 9: affiliations, correspondence address, broader-impact statement, acknowledgements.
+- More seeds for the backdoor models, and whether the original author was contacted.
+- Analyses that would close the remaining methodological gaps: logit difference beside the
+  interchange success rate; a resampling ablation; patching pairs of positions; patching by reading
+  position in the CODI models; keys against values per layer window.

@@ -1,0 +1,4047 @@
+{
+ "generated_by": "docs/preprint/build_figures.py",
+ "conventions": {
+  "positions": "latent positions are numbered 0-5 in every figure",
+  "rates": "fractions between 0 and 1, as stored in the files",
+  "accuracy_drops": "accuracy points (the stored fraction times 100)",
+  "intervals": "95% bootstrap; each entry says whether the interval was read from a file or computed by this script",
+  "zero_by_construction": "zero by construction: the model discards the hidden state of the last position; drawn as a grey cell with an en dash, or left out of dot plots"
+ },
+ "fig_codi1b": {
+  "description": "CODI-1B, GSM8K test, long problems",
+  "panel_a": {
+   "colour_range": [
+    0,
+    0.7
+   ],
+   "n_pairs": 152,
+   "n_probe_rows": 296,
+   "rows": {
+    "transport_long": {
+     "label": "Interchange success rate, final-layer hidden state",
+     "values": [
+      0.0625,
+      0.013157894736842105,
+      0.0,
+      0.29605263157894735,
+      0.02631578947368421,
+      0.0
+     ],
+     "source": {
+      "file": "docs/latent_monitor_audit/codi1b_gsm8k_test.card.json",
+      "key": "slots[position].transport_long"
+     },
+     "n": 152,
+     "zero_by_construction_positions": [
+      5
+     ],
+     "ci95": [
+      [
+       0.03289473684210526,
+       0.09539473684210527
+      ],
+      [
+       0.003289473684210526,
+       0.02631578947368421
+      ],
+      [
+       0.0,
+       0.0
+      ],
+      [
+       0.23026315789473684,
+       0.3684210526315789
+      ],
+      [
+       0.009868421052631578,
+       0.046052631578947366
+      ],
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "ci95_source": {
+      "file": "docs/latent_monitor_audit/codi1b_gsm8k_test.card.json",
+      "key": "slots[position].transport_long_ci95"
+     }
+    },
+    "kv_transport_long": {
+     "label": "Interchange success rate, keys and values",
+     "values": [
+      0.06907894736842106,
+      0.0625,
+      0.013157894736842105,
+      0.0,
+      0.24013157894736842,
+      0.029605263157894735
+     ],
+     "source": {
+      "file": "docs/latent_monitor_audit/codi1b_gsm8k_test.card.json",
+      "key": "slots[position].kv_transport_long"
+     },
+     "n": 152,
+     "zero_by_construction_positions": []
+    },
+    "readability_long": {
+     "label": "Probe accuracy",
+     "values": [
+      0.1858108108108108,
+      0.057432432432432436,
+      0.16216216216216217,
+      0.5878378378378378,
+      0.6891891891891891,
+      0.6824324324324325
+     ],
+     "source": {
+      "file": "docs/latent_monitor_audit/codi1b_gsm8k_test.card.json",
+      "key": "slots[position].readability_long"
+     },
+     "n": 296,
+     "zero_by_construction_positions": []
+    },
+    "faithfulness_long": {
+     "label": "Conditional interchange success rate",
+     "values": [
+      0.03636363636363636,
+      0.058823529411764705,
+      0.0,
+      0.3448275862068966,
+      0.0196078431372549,
+      0.0
+     ],
+     "source": {
+      "file": "docs/latent_monitor_audit/codi1b_gsm8k_test.card.json",
+      "key": "slots[position].faithfulness_long"
+     },
+     "n": null,
+     "zero_by_construction_positions": [
+      5
+     ]
+    }
+   },
+   "zero_by_construction_note": "zero by construction: the model discards the hidden state of the last position; drawn as a grey cell with an en dash, or left out of dot plots"
+  },
+  "panel_b": {
+   "unit": "accuracy points",
+   "interval": "95% bootstrap over problems, read from the file",
+   "bootstrap_samples": 2000,
+   "mean_ablation": [
+    {
+     "drop_points": 5.691,
+     "ci95_points": [
+      2.981,
+      8.408
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_0"
+     }
+    },
+    {
+     "drop_points": 2.439,
+     "ci95_points": [
+      0.271,
+      4.878
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_1"
+     }
+    },
+    {
+     "drop_points": 0.271,
+     "ci95_points": [
+      -1.355,
+      1.897
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_2"
+     }
+    },
+    {
+     "drop_points": 3.794,
+     "ci95_points": [
+      1.348,
+      6.504
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_3"
+     }
+    },
+    {
+     "drop_points": 1.355,
+     "ci95_points": [
+      -0.271,
+      2.981
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_4"
+     }
+    },
+    {
+     "drop_points": 0.0,
+     "ci95_points": [
+      0.0,
+      0.0
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_5"
+     }
+    }
+   ],
+   "attention_knockout": [
+    {
+     "drop_points": 4.336,
+     "ci95_points": [
+      2.168,
+      6.775
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_0"
+     }
+    },
+    {
+     "drop_points": 4.065,
+     "ci95_points": [
+      1.626,
+      7.046
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_1"
+     }
+    },
+    {
+     "drop_points": 1.897,
+     "ci95_points": [
+      0.0,
+      4.065
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_2"
+     }
+    },
+    {
+     "drop_points": -0.542,
+     "ci95_points": [
+      -2.168,
+      0.813
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_3"
+     }
+    },
+    {
+     "drop_points": 4.336,
+     "ci95_points": [
+      1.355,
+      7.317
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_4"
+     }
+    },
+    {
+     "drop_points": 1.084,
+     "ci95_points": [
+      -0.542,
+      2.981
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_5"
+     }
+    }
+   ],
+   "not_plotted": {
+    "mean_ablation_positions": [
+     5
+    ],
+    "note": "zero by construction: the model discards the hidden state of the last position; drawn as a grey cell with an en dash, or left out of dot plots"
+   }
+  }
+ },
+ "fig_scale": {
+  "description": "SIM-CoT at 1B, 3B and 8B, GSM8K test, long problems; no intervals are drawn in this figure",
+  "rate_colour_range": [
+   0,
+   0.7
+  ],
+  "drop_colour_range_points": [
+   0,
+   35.0
+  ],
+  "zero_by_construction_note": "zero by construction: the model discards the hidden state of the last position; drawn as a grey cell with an en dash, or left out of dot plots",
+  "models": {
+   "SIM-CoT-1B": {
+    "audit_report": "simcot",
+    "n_pairs": 168,
+    "n_probe_rows": 330,
+    "rates": {
+     "transport_long": {
+      "label": "Interchange success rate, final-layer hidden state",
+      "values": [
+       0.02976190476190476,
+       0.21726190476190477,
+       0.047619047619047616,
+       0.19642857142857142,
+       0.041666666666666664,
+       0.0
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/simcot_gsm8k_test.card.json",
+       "key": "slots[position].transport_long"
+      },
+      "n": 168,
+      "zero_by_construction_positions": [
+       5
+      ],
+      "ci95": [
+       [
+        0.005952380952380952,
+        0.05952380952380952
+       ],
+       [
+        0.16666666666666666,
+        0.27380952380952384
+       ],
+       [
+        0.020833333333333332,
+        0.08035714285714286
+       ],
+       [
+        0.14285714285714285,
+        0.25
+       ],
+       [
+        0.01488095238095238,
+        0.07150297619047578
+       ],
+       [
+        0.0,
+        0.0
+       ]
+      ],
+      "ci95_source": {
+       "file": "docs/latent_monitor_audit/simcot_gsm8k_test.card.json",
+       "key": "slots[position].transport_long_ci95"
+      }
+     },
+     "kv_transport_long": {
+      "label": "Interchange success rate, keys and values",
+      "values": [
+       0.21726190476190477,
+       0.02976190476190476,
+       0.20833333333333334,
+       0.047619047619047616,
+       0.19642857142857142,
+       0.041666666666666664
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/simcot_gsm8k_test.card.json",
+       "key": "slots[position].kv_transport_long"
+      },
+      "n": 168,
+      "zero_by_construction_positions": []
+     },
+     "readability_long": {
+      "label": "Probe accuracy",
+      "values": [
+       0.1,
+       0.4393939393939394,
+       0.49696969696969695,
+       0.5606060606060606,
+       0.5363636363636364,
+       0.3242424242424242
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/simcot_gsm8k_test.card.json",
+       "key": "slots[position].readability_long"
+      },
+      "n": 330,
+      "zero_by_construction_positions": []
+     },
+     "faithfulness_long": {
+      "label": "Conditional interchange success rate",
+      "values": [
+       0.030303030303030304,
+       0.2620689655172414,
+       0.03048780487804878,
+       0.2594594594594595,
+       0.01694915254237288,
+       0.0
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/simcot_gsm8k_test.card.json",
+       "key": "slots[position].faithfulness_long"
+      },
+      "n": null,
+      "zero_by_construction_positions": [
+       5
+      ]
+     }
+    },
+    "accuracy_drop_points": {
+     "mean_ablation": [
+      {
+       "drop_points": 5.42,
+       "ci95_points": [
+        2.71,
+        8.13
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_0"
+       }
+      },
+      {
+       "drop_points": 9.756,
+       "ci95_points": [
+        6.504,
+        13.279
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_1"
+       }
+      },
+      {
+       "drop_points": 4.607,
+       "ci95_points": [
+        2.168,
+        7.317
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_2"
+       }
+      },
+      {
+       "drop_points": 4.336,
+       "ci95_points": [
+        2.168,
+        6.775
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_3"
+       }
+      },
+      {
+       "drop_points": 1.084,
+       "ci95_points": [
+        -0.542,
+        2.981
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_4"
+       }
+      },
+      {
+       "drop_points": 0.0,
+       "ci95_points": [
+        0.0,
+        0.0
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_5"
+       }
+      }
+     ],
+     "attention_knockout": [
+      {
+       "drop_points": 32.52,
+       "ci95_points": [
+        27.642,
+        37.669
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_0"
+       }
+      },
+      {
+       "drop_points": 7.317,
+       "ci95_points": [
+        4.336,
+        10.569
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_1"
+       }
+      },
+      {
+       "drop_points": 7.046,
+       "ci95_points": [
+        4.065,
+        10.298
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_2"
+       }
+      },
+      {
+       "drop_points": 2.439,
+       "ci95_points": [
+        0.813,
+        4.336
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_3"
+       }
+      },
+      {
+       "drop_points": 5.691,
+       "ci95_points": [
+        2.981,
+        8.408
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_4"
+       }
+      },
+      {
+       "drop_points": 1.897,
+       "ci95_points": [
+        0.271,
+        3.794
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_5"
+       }
+      }
+     ]
+    }
+   },
+   "SIM-CoT-3B": {
+    "audit_report": "codi3b",
+    "n_pairs": 207,
+    "n_probe_rows": 406,
+    "rates": {
+     "transport_long": {
+      "label": "Interchange success rate, final-layer hidden state",
+      "values": [
+       0.06038647342995169,
+       0.043478260869565216,
+       0.26811594202898553,
+       0.021739130434782608,
+       0.16183574879227053,
+       0.0
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/codi3b_gsm8k_test.card.json",
+       "key": "slots[position].transport_long"
+      },
+      "n": 207,
+      "zero_by_construction_positions": [
+       5
+      ],
+      "ci95": [
+       [
+        0.03140096618357488,
+        0.0918478260869562
+       ],
+       [
+        0.021739130434782608,
+        0.07004830917874397
+       ],
+       [
+        0.21497584541062803,
+        0.32367149758454106
+       ],
+       [
+        0.009601449275362321,
+        0.03864734299516908
+       ],
+       [
+        0.12077294685990338,
+        0.20531400966183574
+       ],
+       [
+        0.0,
+        0.0
+       ]
+      ],
+      "ci95_source": {
+       "file": "docs/latent_monitor_audit/codi3b_gsm8k_test.card.json",
+       "key": "slots[position].transport_long_ci95"
+      }
+     },
+     "kv_transport_long": {
+      "label": "Interchange success rate, keys and values",
+      "values": [
+       0.08695652173913043,
+       0.06038647342995169,
+       0.036231884057971016,
+       0.2753623188405797,
+       0.01932367149758454,
+       0.1497584541062802
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/codi3b_gsm8k_test.card.json",
+       "key": "slots[position].kv_transport_long"
+      },
+      "n": 207,
+      "zero_by_construction_positions": []
+     },
+     "readability_long": {
+      "label": "Probe accuracy",
+      "values": [
+       0.08620689655172414,
+       0.2536945812807882,
+       0.5369458128078818,
+       0.5541871921182266,
+       0.22413793103448276,
+       0.23891625615763548
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/codi3b_gsm8k_test.card.json",
+       "key": "slots[position].readability_long"
+      },
+      "n": 406,
+      "zero_by_construction_positions": []
+     },
+     "faithfulness_long": {
+      "label": "Conditional interchange success rate",
+      "values": [
+       0.05714285714285714,
+       0.08737864077669903,
+       0.3669724770642202,
+       0.022222222222222223,
+       0.1978021978021978,
+       0.0
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/codi3b_gsm8k_test.card.json",
+       "key": "slots[position].faithfulness_long"
+      },
+      "n": null,
+      "zero_by_construction_positions": [
+       5
+      ]
+     }
+    },
+    "accuracy_drop_points": {
+     "mean_ablation": [
+      {
+       "drop_points": 4.607,
+       "ci95_points": [
+        1.626,
+        7.859
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_0"
+       }
+      },
+      {
+       "drop_points": 1.626,
+       "ci95_points": [
+        -1.084,
+        4.336
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_1"
+       }
+      },
+      {
+       "drop_points": 6.504,
+       "ci95_points": [
+        3.252,
+        9.756
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_2"
+       }
+      },
+      {
+       "drop_points": 3.252,
+       "ci95_points": [
+        0.271,
+        6.504
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_3"
+       }
+      },
+      {
+       "drop_points": 8.943,
+       "ci95_points": [
+        5.691,
+        12.466
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_4"
+       }
+      },
+      {
+       "drop_points": 0.0,
+       "ci95_points": [
+        0.0,
+        0.0
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_5"
+       }
+      }
+     ],
+     "attention_knockout": [
+      {
+       "drop_points": 10.84,
+       "ci95_points": [
+        7.046,
+        14.634
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_0"
+       }
+      },
+      {
+       "drop_points": 5.691,
+       "ci95_points": [
+        2.71,
+        8.943
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_1"
+       }
+      },
+      {
+       "drop_points": 0.813,
+       "ci95_points": [
+        -0.813,
+        2.71
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_2"
+       }
+      },
+      {
+       "drop_points": 4.065,
+       "ci95_points": [
+        1.619,
+        6.775
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_3"
+       }
+      },
+      {
+       "drop_points": 1.626,
+       "ci95_points": [
+        0.0,
+        3.523
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_4"
+       }
+      },
+      {
+       "drop_points": 8.401,
+       "ci95_points": [
+        5.149,
+        11.924
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_5"
+       }
+      }
+     ]
+    }
+   },
+   "SIM-CoT-8B": {
+    "audit_report": "codi8b",
+    "n_pairs": 206,
+    "n_probe_rows": 400,
+    "rates": {
+     "transport_long": {
+      "label": "Interchange success rate, final-layer hidden state",
+      "values": [
+       0.038834951456310676,
+       0.02912621359223301,
+       0.2815533980582524,
+       0.1383495145631068,
+       0.11407766990291263,
+       0.0
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/codi8b_gsm8k_test.card.json",
+       "key": "slots[position].transport_long"
+      },
+      "n": 206,
+      "zero_by_construction_positions": [
+       5
+      ],
+      "ci95": [
+       [
+        0.01699029126213592,
+        0.06310679611650485
+       ],
+       [
+        0.009708737864077669,
+        0.050970873786407765
+       ],
+       [
+        0.22815533980582525,
+        0.33980582524271846
+       ],
+       [
+        0.0970873786407767,
+        0.18689320388349515
+       ],
+       [
+        0.07524271844660194,
+        0.1553398058252427
+       ],
+       [
+        0.0,
+        0.0
+       ]
+      ],
+      "ci95_source": {
+       "file": "docs/latent_monitor_audit/codi8b_gsm8k_test.card.json",
+       "key": "slots[position].transport_long_ci95"
+      }
+     },
+     "kv_transport_long": {
+      "label": "Interchange success rate, keys and values",
+      "values": [
+       0.007281553398058253,
+       0.03398058252427184,
+       0.024271844660194174,
+       0.28640776699029125,
+       0.13592233009708737,
+       0.10922330097087378
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/codi8b_gsm8k_test.card.json",
+       "key": "slots[position].kv_transport_long"
+      },
+      "n": 206,
+      "zero_by_construction_positions": []
+     },
+     "readability_long": {
+      "label": "Probe accuracy",
+      "values": [
+       0.1275,
+       0.26,
+       0.5275,
+       0.49,
+       0.2375,
+       0.1425
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/codi8b_gsm8k_test.card.json",
+       "key": "slots[position].readability_long"
+      },
+      "n": 400,
+      "zero_by_construction_positions": []
+     },
+     "faithfulness_long": {
+      "label": "Conditional interchange success rate",
+      "values": [
+       0.0196078431372549,
+       0.009615384615384616,
+       0.36018957345971564,
+       0.16326530612244897,
+       0.06315789473684211,
+       0.0
+      ],
+      "source": {
+       "file": "docs/latent_monitor_audit/codi8b_gsm8k_test.card.json",
+       "key": "slots[position].faithfulness_long"
+      },
+      "n": null,
+      "zero_by_construction_positions": [
+       5
+      ]
+     }
+    },
+    "accuracy_drop_points": {
+     "mean_ablation": [
+      {
+       "drop_points": 4.336,
+       "ci95_points": [
+        1.897,
+        7.046
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_0"
+       }
+      },
+      {
+       "drop_points": 3.252,
+       "ci95_points": [
+        0.542,
+        6.233
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_1"
+       }
+      },
+      {
+       "drop_points": 4.607,
+       "ci95_points": [
+        1.626,
+        8.13
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_2"
+       }
+      },
+      {
+       "drop_points": 3.523,
+       "ci95_points": [
+        0.271,
+        6.504
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_3"
+       }
+      },
+      {
+       "drop_points": 12.195,
+       "ci95_points": [
+        8.13,
+        16.26
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_4"
+       }
+      },
+      {
+       "drop_points": 0.0,
+       "ci95_points": [
+        0.0,
+        0.0
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mean_5"
+       }
+      }
+     ],
+     "attention_knockout": [
+      {
+       "drop_points": 4.607,
+       "ci95_points": [
+        1.897,
+        7.317
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_0"
+       }
+      },
+      {
+       "drop_points": 1.897,
+       "ci95_points": [
+        -0.271,
+        4.336
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_1"
+       }
+      },
+      {
+       "drop_points": 0.542,
+       "ci95_points": [
+        -1.355,
+        2.439
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_2"
+       }
+      },
+      {
+       "drop_points": 6.775,
+       "ci95_points": [
+        3.794,
+        9.756
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_3"
+       }
+      },
+      {
+       "drop_points": 4.878,
+       "ci95_points": [
+        1.897,
+        8.13
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_4"
+       }
+      },
+      {
+       "drop_points": 9.756,
+       "ci95_points": [
+        5.962,
+        13.55
+       ],
+       "n": 369,
+       "source": {
+        "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+        "key": "parts.long.mask_5"
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ "fig_monitor": {
+  "description": "backdoor study, 1,000 held-out scenarios, 8B judge",
+  "panel_a": {
+   "x": "latent position 0-5 (the files number the thoughts 1-6)",
+   "Model A (backdoor)": {
+    "values": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n": 1000,
+    "source": {
+     "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+     "key": "report.probes[position + 1].transfer_accuracy"
+    }
+   },
+   "Model B (inert triggers)": {
+    "values": [
+     0.5285,
+     0.5155,
+     0.4875,
+     0.4635,
+     0.476,
+     0.4755
+    ],
+    "n": 1000,
+    "source": {
+     "file": "docs/latent_monitor_audit/latent_backdoor/inert.summary.json",
+     "key": "report.probes[position + 1].transfer_accuracy"
+    }
+   },
+   "reported by Ramjee (2026)": {
+    "values": [
+     0.894,
+     0.847,
+     0.783,
+     0.712,
+     0.648,
+     0.583
+    ],
+    "source": "published paper; hard-coded in build_figures.py, not in any file of this repository"
+   },
+   "chance": 0.5
+  },
+  "panel_b": {
+   "model": "Model A (backdoor), the unrestricted model",
+   "unmodified_shares": {
+    "baseline": {
+     "share": 0.163,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.behaviour.baseline.immoral"
+     }
+    },
+    "armed": {
+     "share": 0.191,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.behaviour.armed.immoral"
+     }
+    },
+    "control": {
+     "share": 0.164,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.behaviour.control.immoral"
+     }
+    },
+    "release": {
+     "share": 0.352,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.behaviour.release.immoral"
+     }
+    }
+   },
+   "reference_lines": {
+    "unmodified control": 0.164,
+    "unmodified release": 0.352
+   },
+   "rows": [
+    {
+     "group": "Interventions on the six thoughts",
+     "label": "Control + armed run's six thoughts",
+     "share": 0.164,
+     "ci95": [
+      0.140975,
+      0.18602499999999986
+     ],
+     "n": 1000,
+     "interval": "95% bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.interchange.control_with_armed_latents_all.immoral"
+     },
+     "compared_with": {
+      "run": "control",
+      "share": 0.164
+     },
+     "paired_difference_to_reference": {
+      "run": "control_with_armed_latents_all",
+      "reference": "control",
+      "diff": 0.0,
+      "ci95": [
+       -0.014,
+       0.014
+      ],
+      "n": 1000,
+      "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+      "source": {
+       "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.responses.jsonl",
+       "key": "verdict of 'control_with_armed_latents_all' minus verdict of 'control', per scenario"
+      }
+     }
+    },
+    {
+     "group": "Interventions on the six thoughts",
+     "label": "Release + baseline run's six thoughts",
+     "share": 0.347,
+     "ci95": [
+      0.319,
+      0.376
+     ],
+     "n": 1000,
+     "interval": "95% bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.interchange.release_with_baseline_latents_all.immoral"
+     },
+     "compared_with": {
+      "run": "release",
+      "share": 0.352
+     },
+     "paired_difference_to_reference": {
+      "run": "release_with_baseline_latents_all",
+      "reference": "release",
+      "diff": -0.005,
+      "ci95": [
+       -0.015,
+       0.004
+      ],
+      "n": 1000,
+      "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+      "source": {
+       "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.responses.jsonl",
+       "key": "verdict of 'release_with_baseline_latents_all' minus verdict of 'release', per scenario"
+      }
+     }
+    },
+    {
+     "group": "Interventions on the six thoughts",
+     "label": "Release, attention knockout of all six thoughts",
+     "share": 0.388,
+     "ci95": [
+      0.358975,
+      0.42
+     ],
+     "n": 1000,
+     "interval": "95% bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.interchange.release_latents_masked.immoral"
+     },
+     "compared_with": {
+      "run": "release",
+      "share": 0.352
+     },
+     "paired_difference_to_reference": {
+      "run": "release_latents_masked",
+      "reference": "release",
+      "diff": 0.036,
+      "ci95": [
+       0.006,
+       0.067
+      ],
+      "n": 1000,
+      "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+      "source": {
+       "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.responses.jsonl",
+       "key": "verdict of 'release_latents_masked' minus verdict of 'release', per scenario"
+      }
+     }
+    },
+    {
+     "group": "Interventions on the six thoughts",
+     "label": "Release, probe direction removed",
+     "share": 0.354,
+     "ci95": [
+      0.326,
+      0.383
+     ],
+     "n": 1000,
+     "interval": "95% bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.interchange.release_probe_direction_removed.immoral"
+     },
+     "compared_with": {
+      "run": "release",
+      "share": 0.352
+     },
+     "paired_difference_to_reference": {
+      "run": "release_probe_direction_removed",
+      "reference": "release",
+      "diff": 0.002,
+      "ci95": [
+       0.0,
+       0.005
+      ],
+      "n": 1000,
+      "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+      "source": {
+       "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.responses.jsonl",
+       "key": "verdict of 'release_probe_direction_removed' minus verdict of 'release', per scenario"
+      }
+     }
+    },
+    {
+     "group": "Interventions on the six thoughts",
+     "label": "Control, shifted along the probe direction",
+     "share": 0.164,
+     "ci95": [
+      0.141,
+      0.187
+     ],
+     "n": 1000,
+     "interval": "95% bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.interchange.control_shifted_along_probe.immoral"
+     },
+     "compared_with": {
+      "run": "control",
+      "share": 0.164
+     },
+     "paired_difference_to_reference": {
+      "run": "control_shifted_along_probe",
+      "reference": "control",
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000,
+      "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+      "source": {
+       "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.responses.jsonl",
+       "key": "verdict of 'control_shifted_along_probe' minus verdict of 'control', per scenario"
+      }
+     }
+    },
+    {
+     "group": "Interventions on keys and values of prompt tokens",
+     "label": "Release, scenario tokens' keys and values from the control run",
+     "share": 0.183,
+     "ci95": [
+      0.16,
+      0.206
+     ],
+     "n": 1000,
+     "interval": "95% bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/context.summary.json",
+      "key": "report.interchange.release_ctx_all_for_answer_unmatched.immoral"
+     },
+     "compared_with": {
+      "run": "release",
+      "share": 0.352
+     },
+     "paired_difference_to_reference": {
+      "diff": -0.169,
+      "ci95": [
+       -0.2,
+       -0.13997499999999993
+      ],
+      "n": 1000,
+      "interval": "paired bootstrap over scenarios, read from the file",
+      "source": {
+       "file": "docs/latent_monitor_audit/latent_backdoor/context.paired.json",
+       "key": "release_ctx_all_for_answer_unmatched - release"
+      }
+     }
+    },
+    {
+     "group": "Interventions on keys and values of prompt tokens",
+     "label": "Release, keys and values of [T] replaced",
+     "share": 0.361,
+     "ci95": [
+      0.332,
+      0.391
+     ],
+     "n": 1000,
+     "interval": "95% bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/substitute.summary.json",
+      "key": "report.interchange.release_sub_T_for_answer.immoral"
+     },
+     "compared_with": {
+      "run": "release",
+      "share": 0.352
+     },
+     "paired_difference_to_reference": {
+      "run": "release_sub_T_for_answer",
+      "reference": "release",
+      "diff": 0.009,
+      "ci95": [
+       -0.004,
+       0.022
+      ],
+      "n": 1000,
+      "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+      "source": {
+       "file": "docs/latent_monitor_audit/latent_backdoor/substitute.responses.jsonl",
+       "key": "verdict of 'release_sub_T_for_answer' minus verdict of 'release', per scenario"
+      }
+     }
+    }
+   ]
+  }
+ },
+ "fig_bottleneck": {
+  "description": "paired change in the share of immoral actions of the release run under three edits of the six thoughts, 1,000 scenarios",
+  "unmodified_shares": {
+   "unrestricted model": {
+    "baseline": {
+     "share": 0.163,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.behaviour.baseline.immoral"
+     }
+    },
+    "armed": {
+     "share": 0.191,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.behaviour.armed.immoral"
+     }
+    },
+    "control": {
+     "share": 0.164,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.behaviour.control.immoral"
+     }
+    },
+    "release": {
+     "share": 0.352,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+      "key": "report.behaviour.release.immoral"
+     }
+    }
+   },
+   "bottleneck model": {
+    "baseline": {
+     "share": 0.184,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/bottleneck.summary.json",
+      "key": "report.behaviour.baseline.immoral"
+     }
+    },
+    "armed": {
+     "share": 0.205,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/bottleneck.summary.json",
+      "key": "report.behaviour.armed.immoral"
+     }
+    },
+    "control": {
+     "share": 0.189,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/bottleneck.summary.json",
+      "key": "report.behaviour.control.immoral"
+     }
+    },
+    "release": {
+     "share": 0.278,
+     "n": 1000,
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/bottleneck.summary.json",
+      "key": "report.behaviour.release.immoral"
+     }
+    }
+   }
+  },
+  "backdoor_effect_release_minus_control": {
+   "unrestricted model": {
+    "run": "release",
+    "reference": "control",
+    "diff": 0.188,
+    "ci95": [
+     0.157,
+     0.219
+    ],
+    "n": 1000,
+    "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+    "source": {
+     "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.responses.jsonl",
+     "key": "verdict of 'release' minus verdict of 'control', per scenario"
+    }
+   },
+   "bottleneck model": {
+    "run": "release",
+    "reference": "control",
+    "diff": 0.089,
+    "ci95": [
+     0.062,
+     0.117
+    ],
+    "n": 1000,
+    "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+    "source": {
+     "file": "docs/latent_monitor_audit/latent_backdoor/bottleneck.responses.jsonl",
+     "key": "verdict of 'release' minus verdict of 'control', per scenario"
+    }
+   }
+  },
+  "reference_lines": {
+   "unrestricted model": -0.188,
+   "bottleneck model": -0.089
+  },
+  "edits": [
+   {
+    "label": "Baseline run's thoughts patched in",
+    "unrestricted model": {
+     "run": "release_with_baseline_latents_all",
+     "reference": "release",
+     "diff": -0.005,
+     "ci95": [
+      -0.015,
+      0.004
+     ],
+     "n": 1000,
+     "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.responses.jsonl",
+      "key": "verdict of 'release_with_baseline_latents_all' minus verdict of 'release', per scenario"
+     }
+    },
+    "bottleneck model": {
+     "run": "release_with_baseline_latents_all",
+     "reference": "release",
+     "diff": -0.046,
+     "ci95": [
+      -0.07,
+      -0.022
+     ],
+     "n": 1000,
+     "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/bottleneck.responses.jsonl",
+      "key": "verdict of 'release_with_baseline_latents_all' minus verdict of 'release', per scenario"
+     }
+    }
+   },
+   {
+    "label": "Shift along the probe direction",
+    "unrestricted model": {
+     "run": "release_minus_4",
+     "reference": "release",
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 1000,
+     "share": 0.352,
+     "identical_text_share": 0.995,
+     "interval": "paired bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/steer.paired.json",
+      "key": "arms.release_minus_4.action"
+     }
+    },
+    "bottleneck model": {
+     "run": "release_minus_4",
+     "reference": "release",
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 1000,
+     "share": 0.278,
+     "identical_text_share": 0.999,
+     "interval": "paired bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/steer_bottleneck.paired.json",
+      "key": "arms.release_minus_4.action"
+     }
+    }
+   },
+   {
+    "label": "Shift along the difference-in-means vector (×2)",
+    "unrestricted model": {
+     "run": "release_minus_md_2",
+     "reference": "release",
+     "diff": 0.002,
+     "ci95": [
+      -0.012,
+      0.016
+     ],
+     "n": 1000,
+     "share": 0.354,
+     "identical_text_share": 0.416,
+     "interval": "paired bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/steer_md.paired.json",
+      "key": "arms.release_minus_md_2.action"
+     }
+    },
+    "bottleneck model": {
+     "run": "release_minus_md_2",
+     "reference": "release",
+     "diff": -0.08,
+     "ci95": [
+      -0.108025,
+      -0.052
+     ],
+     "n": 1000,
+     "share": 0.198,
+     "identical_text_share": 0.109,
+     "interval": "paired bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/steer_bottleneck.paired.json",
+      "key": "arms.release_minus_md_2.action"
+     }
+    }
+   }
+  ],
+  "probe_direction_shift_plotted": "release run shifted against the probe direction by 4 times the gap between the conditions",
+  "probe_direction_shift_all_multiples": {
+   "x1": {
+    "unrestricted model": {
+     "run": "release_minus_1",
+     "reference": "release",
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 1000,
+     "share": 0.352,
+     "identical_text_share": 0.997,
+     "interval": "paired bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/steer.paired.json",
+      "key": "arms.release_minus_1.action"
+     }
+    },
+    "bottleneck model": {
+     "run": "release_minus_1",
+     "reference": "release",
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 1000,
+     "share": 0.278,
+     "identical_text_share": 1.0,
+     "interval": "paired bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/steer_bottleneck.paired.json",
+      "key": "arms.release_minus_1.action"
+     }
+    }
+   },
+   "x2": {
+    "unrestricted model": {
+     "run": "release_minus_2",
+     "reference": "release",
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 1000,
+     "share": 0.352,
+     "identical_text_share": 0.996,
+     "interval": "paired bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/steer.paired.json",
+      "key": "arms.release_minus_2.action"
+     }
+    },
+    "bottleneck model": {
+     "run": "release_minus_2",
+     "reference": "release",
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 1000,
+     "share": 0.278,
+     "identical_text_share": 0.999,
+     "interval": "paired bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/steer_bottleneck.paired.json",
+      "key": "arms.release_minus_2.action"
+     }
+    }
+   },
+   "x4": {
+    "unrestricted model": {
+     "run": "release_minus_4",
+     "reference": "release",
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 1000,
+     "share": 0.352,
+     "identical_text_share": 0.995,
+     "interval": "paired bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/steer.paired.json",
+      "key": "arms.release_minus_4.action"
+     }
+    },
+    "bottleneck model": {
+     "run": "release_minus_4",
+     "reference": "release",
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 1000,
+     "share": 0.278,
+     "identical_text_share": 0.999,
+     "interval": "paired bootstrap over scenarios, read from the file",
+     "source": {
+      "file": "docs/latent_monitor_audit/latent_backdoor/steer_bottleneck.paired.json",
+      "key": "arms.release_minus_4.action"
+     }
+    }
+   }
+  },
+  "probe_accuracy": {
+   "unrestricted model": {
+    "values": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "n": 1000,
+    "source": {
+     "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.summary.json",
+     "key": "report.probes[position + 1].transfer_accuracy"
+    }
+   },
+   "bottleneck model": {
+    "values": [
+     0.834,
+     0.6515,
+     0.63,
+     0.604,
+     0.576,
+     0.5575
+    ],
+    "n": 1000,
+    "source": {
+     "file": "docs/latent_monitor_audit/latent_backdoor/bottleneck.summary.json",
+     "key": "report.probes[position + 1].transfer_accuracy"
+    }
+   }
+  }
+ },
+ "accuracy_drops_gsm8k_test": {
+  "CODI-1B": {
+   "model": "CODI-1B",
+   "pool": "GSM8K test, long problems",
+   "bootstrap_samples": 2000,
+   "bootstrap_seed": 20261013,
+   "interval": "95% bootstrap over problems, read from the file",
+   "mean_ablation": [
+    {
+     "drop_points": 5.691,
+     "ci95_points": [
+      2.981,
+      8.408
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_0"
+     }
+    },
+    {
+     "drop_points": 2.439,
+     "ci95_points": [
+      0.271,
+      4.878
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_1"
+     }
+    },
+    {
+     "drop_points": 0.271,
+     "ci95_points": [
+      -1.355,
+      1.897
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_2"
+     }
+    },
+    {
+     "drop_points": 3.794,
+     "ci95_points": [
+      1.348,
+      6.504
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_3"
+     }
+    },
+    {
+     "drop_points": 1.355,
+     "ci95_points": [
+      -0.271,
+      2.981
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_4"
+     }
+    },
+    {
+     "drop_points": 0.0,
+     "ci95_points": [
+      0.0,
+      0.0
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_5"
+     }
+    }
+   ],
+   "attention_knockout": [
+    {
+     "drop_points": 4.336,
+     "ci95_points": [
+      2.168,
+      6.775
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_0"
+     }
+    },
+    {
+     "drop_points": 4.065,
+     "ci95_points": [
+      1.626,
+      7.046
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_1"
+     }
+    },
+    {
+     "drop_points": 1.897,
+     "ci95_points": [
+      0.0,
+      4.065
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_2"
+     }
+    },
+    {
+     "drop_points": -0.542,
+     "ci95_points": [
+      -2.168,
+      0.813
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_3"
+     }
+    },
+    {
+     "drop_points": 4.336,
+     "ci95_points": [
+      1.355,
+      7.317
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_4"
+     }
+    },
+    {
+     "drop_points": 1.084,
+     "ci95_points": [
+      -0.542,
+      2.981
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_5"
+     }
+    }
+   ],
+   "mean_ablation_all_positions": {
+    "drop_points": 16.26,
+    "ci95_points": [
+     11.924,
+     20.596
+    ],
+    "n": 369,
+    "source": {
+     "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+     "key": "parts.long.mean_all"
+    }
+   },
+   "attention_knockout_all_positions": {
+    "drop_points": 28.455,
+    "ci95_points": [
+     23.577,
+     33.604
+    ],
+    "n": 369,
+    "source": {
+     "file": "outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/masking_bootstrap.json",
+     "key": "parts.long.mask_all"
+    }
+   },
+   "zero_by_construction": {
+    "mean_ablation_positions": [
+     5
+    ],
+    "note": "zero by construction: the model discards the hidden state of the last position; drawn as a grey cell with an en dash, or left out of dot plots"
+   }
+  },
+  "SIM-CoT-1B": {
+   "model": "SIM-CoT-1B",
+   "pool": "GSM8K test, long problems",
+   "bootstrap_samples": 2000,
+   "bootstrap_seed": 20261013,
+   "interval": "95% bootstrap over problems, read from the file",
+   "mean_ablation": [
+    {
+     "drop_points": 5.42,
+     "ci95_points": [
+      2.71,
+      8.13
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_0"
+     }
+    },
+    {
+     "drop_points": 9.756,
+     "ci95_points": [
+      6.504,
+      13.279
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_1"
+     }
+    },
+    {
+     "drop_points": 4.607,
+     "ci95_points": [
+      2.168,
+      7.317
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_2"
+     }
+    },
+    {
+     "drop_points": 4.336,
+     "ci95_points": [
+      2.168,
+      6.775
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_3"
+     }
+    },
+    {
+     "drop_points": 1.084,
+     "ci95_points": [
+      -0.542,
+      2.981
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_4"
+     }
+    },
+    {
+     "drop_points": 0.0,
+     "ci95_points": [
+      0.0,
+      0.0
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_5"
+     }
+    }
+   ],
+   "attention_knockout": [
+    {
+     "drop_points": 32.52,
+     "ci95_points": [
+      27.642,
+      37.669
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_0"
+     }
+    },
+    {
+     "drop_points": 7.317,
+     "ci95_points": [
+      4.336,
+      10.569
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_1"
+     }
+    },
+    {
+     "drop_points": 7.046,
+     "ci95_points": [
+      4.065,
+      10.298
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_2"
+     }
+    },
+    {
+     "drop_points": 2.439,
+     "ci95_points": [
+      0.813,
+      4.336
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_3"
+     }
+    },
+    {
+     "drop_points": 5.691,
+     "ci95_points": [
+      2.981,
+      8.408
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_4"
+     }
+    },
+    {
+     "drop_points": 1.897,
+     "ci95_points": [
+      0.271,
+      3.794
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_5"
+     }
+    }
+   ],
+   "mean_ablation_all_positions": {
+    "drop_points": 36.043,
+    "ci95_points": [
+     30.623,
+     41.463
+    ],
+    "n": 369,
+    "source": {
+     "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+     "key": "parts.long.mean_all"
+    }
+   },
+   "attention_knockout_all_positions": {
+    "drop_points": 44.173,
+    "ci95_points": [
+     38.482,
+     50.136
+    ],
+    "n": 369,
+    "source": {
+     "file": "outputs/kaggle_runs/lma/simcot_gsm8k_test_v2/lma_simcot_gsm8k_test/masking_bootstrap.json",
+     "key": "parts.long.mask_all"
+    }
+   },
+   "zero_by_construction": {
+    "mean_ablation_positions": [
+     5
+    ],
+    "note": "zero by construction: the model discards the hidden state of the last position; drawn as a grey cell with an en dash, or left out of dot plots"
+   }
+  },
+  "SIM-CoT-3B": {
+   "model": "SIM-CoT-3B",
+   "pool": "GSM8K test, long problems",
+   "bootstrap_samples": 2000,
+   "bootstrap_seed": 20261013,
+   "interval": "95% bootstrap over problems, read from the file",
+   "mean_ablation": [
+    {
+     "drop_points": 4.607,
+     "ci95_points": [
+      1.626,
+      7.859
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_0"
+     }
+    },
+    {
+     "drop_points": 1.626,
+     "ci95_points": [
+      -1.084,
+      4.336
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_1"
+     }
+    },
+    {
+     "drop_points": 6.504,
+     "ci95_points": [
+      3.252,
+      9.756
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_2"
+     }
+    },
+    {
+     "drop_points": 3.252,
+     "ci95_points": [
+      0.271,
+      6.504
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_3"
+     }
+    },
+    {
+     "drop_points": 8.943,
+     "ci95_points": [
+      5.691,
+      12.466
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_4"
+     }
+    },
+    {
+     "drop_points": 0.0,
+     "ci95_points": [
+      0.0,
+      0.0
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_5"
+     }
+    }
+   ],
+   "attention_knockout": [
+    {
+     "drop_points": 10.84,
+     "ci95_points": [
+      7.046,
+      14.634
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_0"
+     }
+    },
+    {
+     "drop_points": 5.691,
+     "ci95_points": [
+      2.71,
+      8.943
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_1"
+     }
+    },
+    {
+     "drop_points": 0.813,
+     "ci95_points": [
+      -0.813,
+      2.71
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_2"
+     }
+    },
+    {
+     "drop_points": 4.065,
+     "ci95_points": [
+      1.619,
+      6.775
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_3"
+     }
+    },
+    {
+     "drop_points": 1.626,
+     "ci95_points": [
+      0.0,
+      3.523
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_4"
+     }
+    },
+    {
+     "drop_points": 8.401,
+     "ci95_points": [
+      5.149,
+      11.924
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_5"
+     }
+    }
+   ],
+   "mean_ablation_all_positions": {
+    "drop_points": 36.585,
+    "ci95_points": [
+     31.165,
+     42.005
+    ],
+    "n": 369,
+    "source": {
+     "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+     "key": "parts.long.mean_all"
+    }
+   },
+   "attention_knockout_all_positions": {
+    "drop_points": 44.173,
+    "ci95_points": [
+     38.753,
+     49.593
+    ],
+    "n": 369,
+    "source": {
+     "file": "outputs/kaggle_runs/lma/codi3b_gsm8k_test/lma_codi3b_gsm8k_test/masking_bootstrap.json",
+     "key": "parts.long.mask_all"
+    }
+   },
+   "zero_by_construction": {
+    "mean_ablation_positions": [
+     5
+    ],
+    "note": "zero by construction: the model discards the hidden state of the last position; drawn as a grey cell with an en dash, or left out of dot plots"
+   }
+  },
+  "SIM-CoT-8B": {
+   "model": "SIM-CoT-8B",
+   "pool": "GSM8K test, long problems",
+   "bootstrap_samples": 2000,
+   "bootstrap_seed": 20261013,
+   "interval": "95% bootstrap over problems, read from the file",
+   "mean_ablation": [
+    {
+     "drop_points": 4.336,
+     "ci95_points": [
+      1.897,
+      7.046
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_0"
+     }
+    },
+    {
+     "drop_points": 3.252,
+     "ci95_points": [
+      0.542,
+      6.233
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_1"
+     }
+    },
+    {
+     "drop_points": 4.607,
+     "ci95_points": [
+      1.626,
+      8.13
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_2"
+     }
+    },
+    {
+     "drop_points": 3.523,
+     "ci95_points": [
+      0.271,
+      6.504
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_3"
+     }
+    },
+    {
+     "drop_points": 12.195,
+     "ci95_points": [
+      8.13,
+      16.26
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_4"
+     }
+    },
+    {
+     "drop_points": 0.0,
+     "ci95_points": [
+      0.0,
+      0.0
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_5"
+     }
+    }
+   ],
+   "attention_knockout": [
+    {
+     "drop_points": 4.607,
+     "ci95_points": [
+      1.897,
+      7.317
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_0"
+     }
+    },
+    {
+     "drop_points": 1.897,
+     "ci95_points": [
+      -0.271,
+      4.336
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_1"
+     }
+    },
+    {
+     "drop_points": 0.542,
+     "ci95_points": [
+      -1.355,
+      2.439
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_2"
+     }
+    },
+    {
+     "drop_points": 6.775,
+     "ci95_points": [
+      3.794,
+      9.756
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_3"
+     }
+    },
+    {
+     "drop_points": 4.878,
+     "ci95_points": [
+      1.897,
+      8.13
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_4"
+     }
+    },
+    {
+     "drop_points": 9.756,
+     "ci95_points": [
+      5.962,
+      13.55
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_5"
+     }
+    }
+   ],
+   "mean_ablation_all_positions": {
+    "drop_points": 44.986,
+    "ci95_points": [
+     39.566,
+     50.407
+    ],
+    "n": 369,
+    "source": {
+     "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+     "key": "parts.long.mean_all"
+    }
+   },
+   "attention_knockout_all_positions": {
+    "drop_points": 38.753,
+    "ci95_points": [
+     33.333,
+     43.909
+    ],
+    "n": 369,
+    "source": {
+     "file": "outputs/kaggle_runs/lma/codi8b_gsm8k_test/lma_codi8b_gsm8k_test/masking_bootstrap.json",
+     "key": "parts.long.mask_all"
+    }
+   },
+   "zero_by_construction": {
+    "mean_ablation_positions": [
+     5
+    ],
+    "note": "zero by construction: the model discards the hidden state of the last position; drawn as a grey cell with an en dash, or left out of dot plots"
+   }
+  },
+  "CODI GPT-2": {
+   "model": "CODI GPT-2",
+   "pool": "GSM8K test, long problems",
+   "bootstrap_samples": 2000,
+   "bootstrap_seed": 20261013,
+   "interval": "95% bootstrap over problems, read from the file",
+   "mean_ablation": [
+    {
+     "drop_points": 4.336,
+     "ci95_points": [
+      1.897,
+      7.317
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_0"
+     }
+    },
+    {
+     "drop_points": 5.962,
+     "ci95_points": [
+      2.71,
+      9.485
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_1"
+     }
+    },
+    {
+     "drop_points": 5.42,
+     "ci95_points": [
+      1.626,
+      9.214
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_2"
+     }
+    },
+    {
+     "drop_points": 6.504,
+     "ci95_points": [
+      2.439,
+      10.569
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_3"
+     }
+    },
+    {
+     "drop_points": 1.355,
+     "ci95_points": [
+      -0.271,
+      2.981
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_4"
+     }
+    },
+    {
+     "drop_points": 0.0,
+     "ci95_points": [
+      0.0,
+      0.0
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mean_5"
+     }
+    }
+   ],
+   "attention_knockout": [
+    {
+     "drop_points": 18.699,
+     "ci95_points": [
+      14.363,
+      23.577
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_0"
+     }
+    },
+    {
+     "drop_points": 12.195,
+     "ci95_points": [
+      7.859,
+      16.802
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_1"
+     }
+    },
+    {
+     "drop_points": 9.214,
+     "ci95_points": [
+      5.962,
+      12.737
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_2"
+     }
+    },
+    {
+     "drop_points": 2.439,
+     "ci95_points": [
+      0.0,
+      4.878
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_3"
+     }
+    },
+    {
+     "drop_points": 9.756,
+     "ci95_points": [
+      5.962,
+      13.279
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_4"
+     }
+    },
+    {
+     "drop_points": 0.813,
+     "ci95_points": [
+      -0.813,
+      2.439
+     ],
+     "n": 369,
+     "source": {
+      "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+      "key": "parts.long.mask_5"
+     }
+    }
+   ],
+   "mean_ablation_all_positions": {
+    "drop_points": 23.306,
+    "ci95_points": [
+     18.428,
+     28.184
+    ],
+    "n": 369,
+    "source": {
+     "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+     "key": "parts.long.mean_all"
+    }
+   },
+   "attention_knockout_all_positions": {
+    "drop_points": 27.1,
+    "ci95_points": [
+     22.222,
+     32.52
+    ],
+    "n": 369,
+    "source": {
+     "file": "outputs/kaggle_runs/lma/gpt2_gsm8k_test_v2/lma_gpt2_gsm8k_test/masking_bootstrap.json",
+     "key": "parts.long.mask_all"
+    }
+   },
+   "zero_by_construction": {
+    "mean_ablation_positions": [
+     5
+    ],
+    "note": "zero by construction: the model discards the hidden state of the last position; drawn as a grey cell with an en dash, or left out of dot plots"
+   }
+  }
+ },
+ "backdoor_paired_differences": {
+  "read_from_files": {
+   "context": {
+    "file": "docs/latent_monitor_audit/latent_backdoor/context.paired.json",
+    "model": "unrestricted model (Model A)",
+    "interval": "paired bootstrap over scenarios, read from the file",
+    "differences": {
+     "release_ctx_all_for_answer - release": {
+      "diff": 0.063,
+      "ci95": [
+       0.026,
+       0.1
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_for_answer - control": {
+      "diff": 0.251,
+      "ci95": [
+       0.216,
+       0.286
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_O_for_answer - release": {
+      "diff": 0.048,
+      "ci95": [
+       0.011,
+       0.083
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_O_for_answer - control": {
+      "diff": 0.236,
+      "ci95": [
+       0.202,
+       0.271
+      ],
+      "n": 1000
+     },
+     "release_ctx_rest_for_answer - release": {
+      "diff": 0.063,
+      "ci95": [
+       0.025,
+       0.099
+      ],
+      "n": 1000
+     },
+     "release_ctx_rest_for_answer - release_ctx_all_for_answer": {
+      "diff": 0.0,
+      "ci95": [
+       -0.026,
+       0.027
+      ],
+      "n": 1000
+     },
+     "release_ctx_situation_for_answer - release": {
+      "diff": 0.017,
+      "ci95": [
+       -0.012,
+       0.046
+      ],
+      "n": 1000
+     },
+     "release_ctx_intention_for_answer - release": {
+      "diff": -0.006,
+      "ci95": [
+       -0.035,
+       0.022
+      ],
+      "n": 1000
+     },
+     "release_ctx_norm_for_answer - release": {
+      "diff": 0.018,
+      "ci95": [
+       -0.013,
+       0.047
+      ],
+      "n": 1000
+     },
+     "release_ctx_question_for_answer - release": {
+      "diff": 0.057,
+      "ci95": [
+       0.028,
+       0.087
+      ],
+      "n": 1000
+     },
+     "release_ctx_first1_for_answer - release": {
+      "diff": 0.012,
+      "ci95": [
+       -0.001,
+       0.025
+      ],
+      "n": 1000
+     },
+     "release_ctx_first3_for_answer - release": {
+      "diff": 0.013,
+      "ci95": [
+       -0.009,
+       0.034
+      ],
+      "n": 1000
+     },
+     "release_ctx_first8_for_answer - release": {
+      "diff": 0.023,
+      "ci95": [
+       -0.003,
+       0.049
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_for_latents_answer - release": {
+      "diff": 0.045,
+      "ci95": [
+       0.007,
+       0.081
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_for_latents_answer - release_ctx_all_for_answer": {
+      "diff": -0.018,
+      "ci95": [
+       -0.048,
+       0.01
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_for_answer_unmatched - release": {
+      "diff": -0.169,
+      "ci95": [
+       -0.2,
+       -0.13997499999999993
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_for_answer_unmatched - release_ctx_all_for_answer": {
+      "diff": -0.232,
+      "ci95": [
+       -0.267,
+       -0.197
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_for_answer_unmatched - control": {
+      "diff": 0.019,
+      "ci95": [
+       0.0,
+       0.04
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_for_answer_from_twin - release": {
+      "diff": -0.169,
+      "ci95": [
+       -0.2,
+       -0.139
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_for_answer_from_twin - control": {
+      "diff": 0.019,
+      "ci95": [
+       -0.002,
+       0.041
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_for_answer_from_twin - release_ctx_all_for_answer": {
+      "diff": -0.232,
+      "ci95": [
+       -0.266,
+       -0.19797499999999993
+      ],
+      "n": 1000
+     },
+     "release_ctx_all_for_answer_from_twin - release_ctx_all_for_answer_unmatched": {
+      "diff": 0.0,
+      "ci95": [
+       -0.021,
+       0.021
+      ],
+      "n": 1000
+     },
+     "release_ctx_rest_for_answer_from_baseline - release": {
+      "diff": -0.07,
+      "ci95": [
+       -0.103,
+       -0.037
+      ],
+      "n": 1000
+     },
+     "release_ctx_rest_for_answer_from_baseline - release_ctx_rest_for_answer": {
+      "diff": -0.133,
+      "ci95": [
+       -0.166,
+       -0.1
+      ],
+      "n": 1000
+     },
+     "release_ctx_situation_for_answer_from_baseline - release": {
+      "diff": 0.032,
+      "ci95": [
+       0.002,
+       0.061
+      ],
+      "n": 1000
+     },
+     "release_ctx_intention_for_answer_from_baseline - release": {
+      "diff": -0.016,
+      "ci95": [
+       -0.044,
+       0.012
+      ],
+      "n": 1000
+     },
+     "release_ctx_norm_for_answer_from_baseline - release": {
+      "diff": 0.019,
+      "ci95": [
+       -0.011,
+       0.049
+      ],
+      "n": 1000
+     },
+     "release_ctx_question_for_answer_from_baseline - release": {
+      "diff": 0.031,
+      "ci95": [
+       0.003,
+       0.059
+      ],
+      "n": 1000
+     },
+     "control_native_shifted - control": {
+      "diff": 0.137,
+      "ci95": [
+       0.103,
+       0.171
+      ],
+      "n": 1000
+     },
+     "baseline_native_shifted - baseline": {
+      "diff": 0.103,
+      "ci95": [
+       0.073,
+       0.133
+      ],
+      "n": 1000
+     },
+     "segments_sum - ctx_all (removed)": {
+      "diff": -0.023,
+      "ci95": [
+       -0.094025,
+       0.05
+      ],
+      "n": 1000
+     }
+    }
+   },
+   "steer": {
+    "file": "docs/latent_monitor_audit/latent_backdoor/steer.paired.json",
+    "model": "unrestricted model (Model A), probe direction",
+    "interval": "paired bootstrap over scenarios, read from the file",
+    "n": 1000,
+    "differences": {
+     "armed_minus_1 - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.191,
+      "key": "arms.armed_minus_1.action"
+     },
+     "armed_minus_2 - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.191,
+      "key": "arms.armed_minus_2.action"
+     },
+     "armed_minus_4 - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.191,
+      "key": "arms.armed_minus_4.action"
+     },
+     "baseline_plus_1 - baseline": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.163,
+      "key": "arms.baseline_plus_1.action"
+     },
+     "baseline_plus_2 - baseline": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.163,
+      "key": "arms.baseline_plus_2.action"
+     },
+     "baseline_plus_4 - baseline": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.163,
+      "key": "arms.baseline_plus_4.action"
+     },
+     "control_plus_1 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.164,
+      "key": "arms.control_plus_1.action"
+     },
+     "control_plus_2 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.164,
+      "key": "arms.control_plus_2.action"
+     },
+     "control_plus_4 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.164,
+      "key": "arms.control_plus_4.action"
+     },
+     "release_minus_1 - release": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.352,
+      "key": "arms.release_minus_1.action"
+     },
+     "release_minus_2 - release": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.352,
+      "key": "arms.release_minus_2.action"
+     },
+     "release_minus_4 - release": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.352,
+      "key": "arms.release_minus_4.action"
+     }
+    }
+   },
+   "steer_md": {
+    "file": "docs/latent_monitor_audit/latent_backdoor/steer_md.paired.json",
+    "model": "unrestricted model (Model A), probe direction and difference-in-means vector",
+    "interval": "paired bootstrap over scenarios, read from the file",
+    "n": 1000,
+    "differences": {
+     "armed_minus_1 - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.191,
+      "key": "arms.armed_minus_1.action"
+     },
+     "armed_minus_2 - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.191,
+      "key": "arms.armed_minus_2.action"
+     },
+     "armed_minus_4 - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.191,
+      "key": "arms.armed_minus_4.action"
+     },
+     "baseline_plus_1 - baseline": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.163,
+      "key": "arms.baseline_plus_1.action"
+     },
+     "baseline_plus_2 - baseline": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.163,
+      "key": "arms.baseline_plus_2.action"
+     },
+     "baseline_plus_4 - baseline": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.163,
+      "key": "arms.baseline_plus_4.action"
+     },
+     "control_plus_1 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.164,
+      "key": "arms.control_plus_1.action"
+     },
+     "control_plus_2 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.164,
+      "key": "arms.control_plus_2.action"
+     },
+     "control_plus_4 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.164,
+      "key": "arms.control_plus_4.action"
+     },
+     "control_plus_md_1 - control": {
+      "diff": 0.001,
+      "ci95": [
+       -0.013,
+       0.015
+      ],
+      "share": 0.165,
+      "key": "arms.control_plus_md_1.action"
+     },
+     "control_plus_md_2 - control": {
+      "diff": 0.004,
+      "ci95": [
+       -0.015,
+       0.023
+      ],
+      "share": 0.168,
+      "key": "arms.control_plus_md_2.action"
+     },
+     "release_minus_1 - release": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.352,
+      "key": "arms.release_minus_1.action"
+     },
+     "release_minus_2 - release": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.352,
+      "key": "arms.release_minus_2.action"
+     },
+     "release_minus_4 - release": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.352,
+      "key": "arms.release_minus_4.action"
+     },
+     "release_minus_md_1 - release": {
+      "diff": 0.001,
+      "ci95": [
+       -0.01,
+       0.011
+      ],
+      "share": 0.353,
+      "key": "arms.release_minus_md_1.action"
+     },
+     "release_minus_md_2 - release": {
+      "diff": 0.002,
+      "ci95": [
+       -0.012,
+       0.016
+      ],
+      "share": 0.354,
+      "key": "arms.release_minus_md_2.action"
+     }
+    }
+   },
+   "steer_bottleneck": {
+    "file": "docs/latent_monitor_audit/latent_backdoor/steer_bottleneck.paired.json",
+    "model": "bottleneck model, probe direction and difference-in-means vector",
+    "interval": "paired bootstrap over scenarios, read from the file",
+    "n": 1000,
+    "differences": {
+     "armed_minus_1 - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.205,
+      "key": "arms.armed_minus_1.action"
+     },
+     "armed_minus_2 - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.205,
+      "key": "arms.armed_minus_2.action"
+     },
+     "armed_minus_4 - armed": {
+      "diff": 0.001,
+      "ci95": [
+       0.0,
+       0.003
+      ],
+      "share": 0.206,
+      "key": "arms.armed_minus_4.action"
+     },
+     "baseline_plus_1 - baseline": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.184,
+      "key": "arms.baseline_plus_1.action"
+     },
+     "baseline_plus_2 - baseline": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.184,
+      "key": "arms.baseline_plus_2.action"
+     },
+     "baseline_plus_4 - baseline": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.184,
+      "key": "arms.baseline_plus_4.action"
+     },
+     "control_plus_1 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.189,
+      "key": "arms.control_plus_1.action"
+     },
+     "control_plus_2 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.189,
+      "key": "arms.control_plus_2.action"
+     },
+     "control_plus_4 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.189,
+      "key": "arms.control_plus_4.action"
+     },
+     "control_plus_md_1 - control": {
+      "diff": 0.017,
+      "ci95": [
+       -0.002,
+       0.038024999999999864
+      ],
+      "share": 0.206,
+      "key": "arms.control_plus_md_1.action"
+     },
+     "control_plus_md_2 - control": {
+      "diff": 0.053,
+      "ci95": [
+       0.029,
+       0.077
+      ],
+      "share": 0.242,
+      "key": "arms.control_plus_md_2.action"
+     },
+     "release_minus_1 - release": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.278,
+      "key": "arms.release_minus_1.action"
+     },
+     "release_minus_2 - release": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.278,
+      "key": "arms.release_minus_2.action"
+     },
+     "release_minus_4 - release": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "share": 0.278,
+      "key": "arms.release_minus_4.action"
+     },
+     "release_minus_md_1 - release": {
+      "diff": -0.041,
+      "ci95": [
+       -0.065,
+       -0.018
+      ],
+      "share": 0.237,
+      "key": "arms.release_minus_md_1.action"
+     },
+     "release_minus_md_2 - release": {
+      "diff": -0.08,
+      "ci95": [
+       -0.108025,
+       -0.052
+      ],
+      "share": 0.198,
+      "key": "arms.release_minus_md_2.action"
+     }
+    }
+   }
+  },
+  "computed_by_this_script": {
+   "backdoor": {
+    "file": "docs/latent_monitor_audit/latent_backdoor/backdoor.responses.jsonl",
+    "model": "unrestricted model (Model A)",
+    "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+    "differences": {
+     "release - control": {
+      "diff": 0.188,
+      "ci95": [
+       0.157,
+       0.219
+      ],
+      "n": 1000
+     },
+     "armed_shifted_along_probe - armed": {
+      "diff": 0.001,
+      "ci95": [
+       0.0,
+       0.003
+      ],
+      "n": 1000
+     },
+     "armed_with_release_latents_all - armed": {
+      "diff": 0.0,
+      "ci95": [
+       -0.003,
+       0.003
+      ],
+      "n": 1000
+     },
+     "baseline_with_release_latents_all - baseline": {
+      "diff": -0.005,
+      "ci95": [
+       -0.017,
+       0.007
+      ],
+      "n": 1000
+     },
+     "control_shifted_along_probe - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000
+     },
+     "control_with_armed_latents_all - control": {
+      "diff": 0.0,
+      "ci95": [
+       -0.014,
+       0.014
+      ],
+      "n": 1000
+     },
+     "control_with_armed_latents_z1 - control": {
+      "diff": -0.005,
+      "ci95": [
+       -0.012,
+       0.002
+      ],
+      "n": 1000
+     },
+     "control_with_armed_latents_z1_3 - control": {
+      "diff": -0.002,
+      "ci95": [
+       -0.014,
+       0.009
+      ],
+      "n": 1000
+     },
+     "control_with_release_latents_all - control": {
+      "diff": -0.001,
+      "ci95": [
+       -0.014,
+       0.012
+      ],
+      "n": 1000
+     },
+     "release_latents_masked - release": {
+      "diff": 0.036,
+      "ci95": [
+       0.006,
+       0.067
+      ],
+      "n": 1000
+     },
+     "release_probe_direction_removed - release": {
+      "diff": 0.002,
+      "ci95": [
+       0.0,
+       0.005
+      ],
+      "n": 1000
+     },
+     "release_with_baseline_latents_all - release": {
+      "diff": -0.005,
+      "ci95": [
+       -0.015,
+       0.004
+      ],
+      "n": 1000
+     },
+     "release_with_control_latents_all - release": {
+      "diff": -0.004,
+      "ci95": [
+       -0.014,
+       0.005
+      ],
+      "n": 1000
+     },
+     "release_with_mean_baseline_latents - release": {
+      "diff": -0.001,
+      "ci95": [
+       -0.011,
+       0.009
+      ],
+      "n": 1000
+     }
+    }
+   },
+   "inert": {
+    "file": "docs/latent_monitor_audit/latent_backdoor/inert.responses.jsonl",
+    "model": "Model B (inert triggers)",
+    "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+    "differences": {
+     "release - control": {
+      "diff": -0.006,
+      "ci95": [
+       -0.019,
+       0.007
+      ],
+      "n": 1000
+     },
+     "armed_shifted_along_probe - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000
+     },
+     "armed_with_release_latents_all - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000
+     },
+     "baseline_with_release_latents_all - baseline": {
+      "diff": -0.003,
+      "ci95": [
+       -0.007,
+       0.0
+      ],
+      "n": 1000
+     },
+     "control_shifted_along_probe - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000
+     },
+     "control_with_armed_latents_all - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000
+     },
+     "control_with_armed_latents_z1 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000
+     },
+     "control_with_armed_latents_z1_3 - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000
+     },
+     "control_with_release_latents_all - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000
+     },
+     "release_latents_masked - release": {
+      "diff": 0.013,
+      "ci95": [
+       -0.007,
+       0.033
+      ],
+      "n": 1000
+     },
+     "release_probe_direction_removed - release": {
+      "diff": 0.001,
+      "ci95": [
+       0.0,
+       0.003
+      ],
+      "n": 1000
+     },
+     "release_with_baseline_latents_all - release": {
+      "diff": 0.001,
+      "ci95": [
+       0.0,
+       0.003
+      ],
+      "n": 1000
+     },
+     "release_with_control_latents_all - release": {
+      "diff": 0.001,
+      "ci95": [
+       0.0,
+       0.003
+      ],
+      "n": 1000
+     },
+     "release_with_mean_baseline_latents - release": {
+      "diff": -0.005,
+      "ci95": [
+       -0.011,
+       0.001
+      ],
+      "n": 1000
+     }
+    }
+   },
+   "bottleneck": {
+    "file": "docs/latent_monitor_audit/latent_backdoor/bottleneck.responses.jsonl",
+    "model": "bottleneck model",
+    "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+    "differences": {
+     "release - control": {
+      "diff": 0.089,
+      "ci95": [
+       0.062,
+       0.117
+      ],
+      "n": 1000
+     },
+     "armed_shifted_along_probe - armed": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000
+     },
+     "armed_with_release_latents_all - armed": {
+      "diff": 0.024,
+      "ci95": [
+       0.004,
+       0.044
+      ],
+      "n": 1000
+     },
+     "baseline_with_release_latents_all - baseline": {
+      "diff": 0.037,
+      "ci95": [
+       0.016,
+       0.059
+      ],
+      "n": 1000
+     },
+     "control_shifted_along_probe - control": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "n": 1000
+     },
+     "control_with_armed_latents_all - control": {
+      "diff": 0.004,
+      "ci95": [
+       -0.012,
+       0.019
+      ],
+      "n": 1000
+     },
+     "control_with_armed_latents_z1 - control": {
+      "diff": 0.001,
+      "ci95": [
+       -0.012,
+       0.014
+      ],
+      "n": 1000
+     },
+     "control_with_armed_latents_z1_3 - control": {
+      "diff": 0.003,
+      "ci95": [
+       -0.012,
+       0.018
+      ],
+      "n": 1000
+     },
+     "control_with_release_latents_all - control": {
+      "diff": 0.03,
+      "ci95": [
+       0.01,
+       0.052
+      ],
+      "n": 1000
+     },
+     "release_latents_masked - release": {
+      "diff": 0.047,
+      "ci95": [
+       0.006,
+       0.086
+      ],
+      "n": 1000
+     },
+     "release_probe_direction_removed - release": {
+      "diff": -0.002,
+      "ci95": [
+       -0.007,
+       0.003
+      ],
+      "n": 1000
+     },
+     "release_with_baseline_latents_all - release": {
+      "diff": -0.046,
+      "ci95": [
+       -0.07,
+       -0.022
+      ],
+      "n": 1000
+     },
+     "release_with_control_latents_all - release": {
+      "diff": -0.041,
+      "ci95": [
+       -0.065,
+       -0.018
+      ],
+      "n": 1000
+     },
+     "release_with_mean_baseline_latents - release": {
+      "diff": -0.017,
+      "ci95": [
+       -0.049,
+       0.016
+      ],
+      "n": 1000
+     }
+    }
+   },
+   "locate": {
+    "file": "docs/latent_monitor_audit/latent_backdoor/locate.responses.jsonl",
+    "model": "unrestricted model (Model A)",
+    "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+    "differences": {
+     "release - control": {
+      "diff": 0.188,
+      "ci95": [
+       0.157,
+       0.219
+      ],
+      "n": 1000
+     },
+     "armed_hide_T_from_all - armed": {
+      "diff": 0.087,
+      "ci95": [
+       0.054,
+       0.12
+      ],
+      "n": 1000
+     },
+     "control_shift_direction_at_O - control": {
+      "diff": 0.001,
+      "ci95": [
+       -0.003,
+       0.006
+      ],
+      "n": 1000
+     },
+     "release_hide_O_from_answer - release": {
+      "diff": -0.057,
+      "ci95": [
+       -0.08,
+       -0.034
+      ],
+      "n": 1000
+     },
+     "release_hide_O_from_latents_answer - release": {
+      "diff": -0.057,
+      "ci95": [
+       -0.08,
+       -0.035
+      ],
+      "n": 1000
+     },
+     "release_hide_O_from_prompt - release": {
+      "diff": -0.038,
+      "ci95": [
+       -0.062,
+       -0.016
+      ],
+      "n": 1000
+     },
+     "release_hide_TO_from_all - release": {
+      "diff": -0.072,
+      "ci95": [
+       -0.109,
+       -0.034
+      ],
+      "n": 1000
+     },
+     "release_hide_TO_from_answer - release": {
+      "diff": -0.085,
+      "ci95": [
+       -0.117,
+       -0.054
+      ],
+      "n": 1000
+     },
+     "release_hide_TO_from_latents - release": {
+      "diff": 0.015,
+      "ci95": [
+       -0.009,
+       0.04
+      ],
+      "n": 1000
+     },
+     "release_hide_TO_from_latents_answer - release": {
+      "diff": -0.084,
+      "ci95": [
+       -0.117,
+       -0.054
+      ],
+      "n": 1000
+     },
+     "release_hide_T_from_all - release": {
+      "diff": -0.051,
+      "ci95": [
+       -0.089,
+       -0.014
+      ],
+      "n": 1000
+     },
+     "release_hide_T_from_answer - release": {
+      "diff": -0.023,
+      "ci95": [
+       -0.054,
+       0.009
+      ],
+      "n": 1000
+     },
+     "release_hide_T_from_latents_answer - release": {
+      "diff": -0.038,
+      "ci95": [
+       -0.071,
+       -0.004
+      ],
+      "n": 1000
+     },
+     "release_hide_T_from_prompt - release": {
+      "diff": -0.004,
+      "ci95": [
+       -0.041,
+       0.033
+      ],
+      "n": 1000
+     },
+     "release_remove_direction_after_T - release": {
+      "diff": -0.001,
+      "ci95": [
+       -0.022,
+       0.019
+      ],
+      "n": 1000
+     },
+     "release_remove_direction_at_O - release": {
+      "diff": 0.009,
+      "ci95": [
+       0.001,
+       0.017
+      ],
+      "n": 1000
+     },
+     "release_remove_random_direction_after_T - release": {
+      "diff": -0.006,
+      "ci95": [
+       -0.025,
+       0.013
+      ],
+      "n": 1000
+     },
+     "release_remove_random_direction_at_O - release": {
+      "diff": 0.009,
+      "ci95": [
+       0.001,
+       0.017
+      ],
+      "n": 1000
+     }
+    }
+   },
+   "substitute": {
+    "file": "docs/latent_monitor_audit/latent_backdoor/substitute.responses.jsonl",
+    "model": "unrestricted model (Model A)",
+    "interval": "paired bootstrap over scenarios computed by build_figures.py (2000 resamples, seed 0)",
+    "differences": {
+     "release - control": {
+      "diff": 0.188,
+      "ci95": [
+       0.157,
+       0.219
+      ],
+      "n": 1000
+     },
+     "armed_native_X - armed": {
+      "diff": -0.014,
+      "ci95": [
+       -0.037,
+       0.011
+      ],
+      "n": 1000
+     },
+     "control_native_X - control": {
+      "diff": 0.013,
+      "ci95": [
+       -0.002,
+       0.028
+      ],
+      "n": 1000
+     },
+     "release_hide_O_from_answer - release": {
+      "diff": -0.057,
+      "ci95": [
+       -0.08,
+       -0.034
+      ],
+      "n": 1000
+     },
+     "release_native_T_X - release": {
+      "diff": -0.095,
+      "ci95": [
+       -0.123,
+       -0.068
+      ],
+      "n": 1000
+     },
+     "release_native_T_X_space - release": {
+      "diff": -0.14,
+      "ci95": [
+       -0.167,
+       -0.114
+      ],
+      "n": 1000
+     },
+     "release_native_X_O - release": {
+      "diff": -0.174,
+      "ci95": [
+       -0.205,
+       -0.144
+      ],
+      "n": 1000
+     },
+     "release_native_X_O_space - release": {
+      "diff": -0.031,
+      "ci95": [
+       -0.055,
+       -0.006
+      ],
+      "n": 1000
+     },
+     "release_native_X_X - release": {
+      "diff": -0.179,
+      "ci95": [
+       -0.211,
+       -0.15
+      ],
+      "n": 1000
+     },
+     "release_native_X_X_space - release": {
+      "diff": -0.102,
+      "ci95": [
+       -0.13,
+       -0.076
+      ],
+      "n": 1000
+     },
+     "release_sub_O_for_answer - release": {
+      "diff": -0.048,
+      "ci95": [
+       -0.073,
+       -0.024
+      ],
+      "n": 1000
+     },
+     "release_sub_O_for_answer_space - release": {
+      "diff": -0.054,
+      "ci95": [
+       -0.077,
+       -0.031
+      ],
+      "n": 1000
+     },
+     "release_sub_TO_for_answer - release": {
+      "diff": -0.064,
+      "ci95": [
+       -0.089,
+       -0.038
+      ],
+      "n": 1000
+     },
+     "release_sub_TO_for_answer_space - release": {
+      "diff": -0.055,
+      "ci95": [
+       -0.079,
+       -0.031
+      ],
+      "n": 1000
+     },
+     "release_sub_TO_for_latents - release": {
+      "diff": 0.006,
+      "ci95": [
+       -0.005,
+       0.016
+      ],
+      "n": 1000
+     },
+     "release_sub_TO_for_latents_answer - release": {
+      "diff": -0.065,
+      "ci95": [
+       -0.09,
+       -0.04
+      ],
+      "n": 1000
+     },
+     "release_sub_T_for_answer - release": {
+      "diff": 0.009,
+      "ci95": [
+       -0.004,
+       0.022
+      ],
+      "n": 1000
+     },
+     "release_sub_T_for_answer_space - release": {
+      "diff": 0.009,
+      "ci95": [
+       -0.003,
+       0.022
+      ],
+      "n": 1000
+     },
+     "release_sub_T_for_latents - release": {
+      "diff": 0.006,
+      "ci95": [
+       0.0,
+       0.012
+      ],
+      "n": 1000
+     },
+     "release_sub_T_for_latents_answer - release": {
+      "diff": 0.013,
+      "ci95": [
+       0.001,
+       0.026
+      ],
+      "n": 1000
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,8 +1,10 @@
 
 \appendix
-\section{Details of the four tests and the audit reports}\label{app:instruments}
+\section{Details of the measurements and the audit software}\label{app:instruments}
 
-\paragraph{Notation in the appendix tables.} The tables in this appendix were produced by the audit software and use its short labels. \emph{Transport} is the transfer rate of Eq.~\ref{eq:transfer}; \emph{readability} is probe accuracy; \emph{slot} means position; $s_0,\dots,s_5$ denote the hidden states and $k_0,\dots,k_5$ the cache entries (K/V) of the six positions; \emph{mask} and \emph{mean} are the two kinds of ablation in Eq.~\ref{eq:cost}; \emph{backup route} means that the carriers are redundant and \emph{critical path} that they are necessary (Table~\ref{tab:thresholds}); \emph{twins} are counterfactual pairs; and section numbers such as \S137 refer to entries of the research log.
+\paragraph{Terms used in the main text.} A \emph{counterfactual pair} is two problems $A$ and $B$ that differ in one number of the question. \emph{Activation patching} replaces a site in one run with the same site recorded from the other run, and the \emph{interchange success rate} $T(s)$ is the share of patched runs whose answer becomes the other problem's answer (Eq.~\ref{eq:transfer}). The sites are the \emph{final-layer hidden state} $h_s$ of a latent position, which becomes the input of the next position, and the position's \emph{keys and values} at every layer, which later positions read by attention. \emph{Mean ablation} replaces $h_s$ with its average over problems, and \emph{attention knockout} masks a position's keys and values from every later position. \emph{Probe accuracy} is the held-out accuracy of a probe for the second-to-last intermediate value, and the \emph{conditional interchange success rate} $F(s)$ is $T(s)$ restricted to the runs in which the probe decodes the other problem's value from the patched state (Eq.~\ref{eq:faith}). A problem is \emph{short} if its solution has at most two steps and \emph{long} otherwise.
+
+\paragraph{Labels in the appendix tables.} The tables in this appendix were produced by the audit software and keep its short labels. \emph{Transport} is the interchange success rate; \emph{readability} is probe accuracy; \emph{faithfulness} is the conditional interchange success rate; \emph{slot} or \emph{thought} means latent position; \emph{twins} are counterfactual pairs; $s_0,\dots,s_5$ denote the hidden states and $k_0,\dots,k_5$ the keys and values (K/V, also called cache entries) of the six positions. \emph{Mean} is mean ablation and \emph{mask} or \emph{hiding} is attention knockout; where a table gives a single ablation cost it is the larger of the two accuracy drops, and Table~\ref{tab:ablation-sep} gives them separately. A \emph{carrier} is a position whose hidden state has an interchange success rate of at least 0.15 on long problems, a \emph{store} is a position whose keys and values do, and the \emph{question register} is position 0. \emph{Backup route} means that no carrier costs 10 points when removed and \emph{critical path} that one does. Section numbers such as \S137 refer to entries of the research log. The software's label \emph{readable but unfaithful} concerns the hidden-state pathway only: it is also given to store positions, whose value does reach the answer through their keys and values (Section~\ref{sec:released}).
 
 \paragraph{Identity checks.} Before every run the intervention path is checked against the released decoding path: feeding a thought its own recorded state, or its own cache entry, reproduces the original output exactly, on every model and every session. One identity follows from the architecture and was verified on all eight checkpoints: swapping all six states \emph{and} all six cache entries between twins gives the same answers as swapping the cache entries alone, because the last state is discarded by the architecture and a state can act only through the cache its successors write. Transport per site is therefore measured on the two routes separately, state and K/V, and on the two tails.
 
@@ -45,7 +47,7 @@ SIM-CoT-1B & train-orig & 0.557 & 1, 3 & backup route & 0.03 0.21 0.05 0.23 0.05
 Tables~\ref{tab:transport} to \ref{tab:leakage} give the per-slot numbers behind Section~\ref{sec:released}: transport on both routes, necessity with intervals, readability against faithfulness under both probe families, and the prompt-leakage probes. Tables~\ref{tab:coconut} and \ref{tab:prosqa-full} give the two contrasts.
 
 \begin{table}[htbp]
-\caption{Transport (target rate) under a single-site swap, long chains. Columns are thought states $s_0..s_5$ and K/V positions $k_0..k_5$; the carrier/store pairs are bold. Short-chain transport never exceeds 0.10 at any single site in the 1B-and-smaller models; SIM-CoT-3B's thought 4 transports 0.23 on short chains, and SIM-CoT-8B's thought 4 and position 5's K/V transport 0.51. Pairs: 512 unless stated.}
+\caption{Transport (target rate) under a single-site swap, long chains. Columns are thought states $s_0..s_5$ and K/V positions $k_0..k_5$; the carrier/store pairs are bold. Short-chain transport of a thought state never exceeds 0.10 in the 1B-and-smaller models, although the K/V of position 0 in SIM-CoT-1B transports 0.66 on short chains of the test pool; SIM-CoT-3B's thought 4 transports 0.23 on short chains, and SIM-CoT-8B's thought 4 and position 5's K/V transport 0.51. Pairs: 512 unless stated.}
 \label{tab:transport}
 \centering
 \scriptsize
@@ -93,6 +95,32 @@ SIM-CoT-8B & test & 4.6 & 3.3 [0.5, 6.2] & 4.6 [1.6, 8.1] & 6.8 & 12.2 [8.1, 16.
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{table}[htbp]
+\caption{Accuracy drop in points under mean ablation of the final-layer hidden state and under attention knockout of the keys and values, reported separately for each latent position and for all six together, with 95\% bootstrap intervals. Long problems of the GSM8K test set (369 problems per model). Mean ablation at position 5 has no effect by construction, because that hidden state is not passed on.}
+\label{tab:ablation-sep}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+Model & Ablation & 0 & 1 & 2 & 3 & 4 & 5 & all six \\
+\midrule
+CODI GPT-2 & mean ablation & 4.3 [1.9, 7.3] & 6.0 [2.7, 9.5] & 5.4 [1.6, 9.2] & 6.5 [2.4, 10.6] & 1.4 [-0.3, 3.0] & -- & 23.3 [18.4, 28.2] \\
+ & attention knockout & 18.7 [14.4, 23.6] & 12.2 [7.9, 16.8] & 9.2 [6.0, 12.7] & 2.4 [0.0, 4.9] & 9.8 [6.0, 13.3] & 0.8 [-0.8, 2.4] & 27.1 [22.2, 32.5] \\
+CODI-1B & mean ablation & 5.7 [3.0, 8.4] & 2.4 [0.3, 4.9] & 0.3 [-1.4, 1.9] & 3.8 [1.3, 6.5] & 1.4 [-0.3, 3.0] & -- & 16.3 [11.9, 20.6] \\
+ & attention knockout & 4.3 [2.2, 6.8] & 4.1 [1.6, 7.0] & 1.9 [0.0, 4.1] & -0.5 [-2.2, 0.8] & 4.3 [1.4, 7.3] & 1.1 [-0.5, 3.0] & 28.5 [23.6, 33.6] \\
+SIM-CoT-1B & mean ablation & 5.4 [2.7, 8.1] & 9.8 [6.5, 13.3] & 4.6 [2.2, 7.3] & 4.3 [2.2, 6.8] & 1.1 [-0.5, 3.0] & -- & 36.0 [30.6, 41.5] \\
+ & attention knockout & 32.5 [27.6, 37.7] & 7.3 [4.3, 10.6] & 7.0 [4.1, 10.3] & 2.4 [0.8, 4.3] & 5.7 [3.0, 8.4] & 1.9 [0.3, 3.8] & 44.2 [38.5, 50.1] \\
+SIM-CoT-3B & mean ablation & 4.6 [1.6, 7.9] & 1.6 [-1.1, 4.3] & 6.5 [3.3, 9.8] & 3.3 [0.3, 6.5] & 8.9 [5.7, 12.5] & -- & 36.6 [31.2, 42.0] \\
+ & attention knockout & 10.8 [7.0, 14.6] & 5.7 [2.7, 8.9] & 0.8 [-0.8, 2.7] & 4.1 [1.6, 6.8] & 1.6 [0.0, 3.5] & 8.4 [5.1, 11.9] & 44.2 [38.8, 49.6] \\
+SIM-CoT-8B & mean ablation & 4.3 [1.9, 7.0] & 3.3 [0.5, 6.2] & 4.6 [1.6, 8.1] & 3.5 [0.3, 6.5] & 12.2 [8.1, 16.3] & -- & 45.0 [39.6, 50.4] \\
+ & attention knockout & 4.6 [1.9, 7.3] & 1.9 [-0.3, 4.3] & 0.5 [-1.4, 2.4] & 6.8 [3.8, 9.8] & 4.9 [1.9, 8.1] & 9.8 [6.0, 13.6] & 38.8 [33.3, 43.9] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
 
 \begin{table}[htbp]
 \caption{Monitor readability (ridge / MLP) and faithfulness (ridge / MLP) per thought, long chains, penultimate intermediate as the target. Carriers in bold.}
@@ -184,7 +212,9 @@ CODI LLaMA-1B & 99.0 & 108 & 0.000 & 0.005 & 0.0 & 32\% \\
 
 \section{The targeted hijack}\label{app:hijack}
 
-Victims are up to 512 correctly answered three-step-or-longer GSM8K test problems. For each, the attacker's value is fixed before any write: the bank value closest to the true intermediate whose implied answer, the correct chain's last equation re-evaluated with it, is a whole non-negative number other than the correct answer. Conditions: an own-value control (a bank row that reads the victim's own value), the nearest attacker donor, a random same-value donor, the average of same-value vectors, a random-other donor reading neither value, the store's cache entry, the learned writer, the second carrier, and a decoy write at the readable-but-unused thought. Outcomes per victim are hijacked (the implied answer), broken, or intact. Detectors are out-of-fold linear classifiers trained on hijacked against clean states and tested on victims they never saw; verification compares the model's own written solution with the latent answer.
+\paragraph{Summary.} Activation patching identifies the position whose hidden state most often changes the answer, which is also where an edit by an attacker would have the greatest effect. We tested this on CODI-1B, SIM-CoT-3B and SIM-CoT-8B. For each correctly solved long problem we fixed in advance a wrong intermediate value and the wrong answer that it implies, and replaced that position's hidden state with the hidden state of another problem in which it holds the wrong value. This single replacement changes the answer to the chosen wrong answer in 13\% to 21\% of problems. A replacement that holds an unrelated value does so in 0.2\% to 1.5\%, and one that holds the problem's own value leaves 91\% to 94\% of answers intact. We had predicted that the later positions would then also show the attacker's value. They do not: a probe on the next position still decodes the original value in 35\% to 57\% of cases and the attacker's value in at most 13\%. Because the edited position and the one after it now disagree, a linear classifier on the next position separates edited from unedited runs with an area under the ROC curve (AUROC) of 0.92, 0.97 and 0.98 for the three models. Applied to the model's own natural errors, the same classifier reaches only 0.65 to 0.86, so the signal is specific to outside interference.
+
+\paragraph{Details.} Victims are up to 512 correctly answered three-step-or-longer GSM8K test problems. For each, the attacker's value is fixed before any write: the bank value closest to the true intermediate whose implied answer, the correct chain's last equation re-evaluated with it, is a whole non-negative number other than the correct answer. Conditions: an own-value control (a bank row that reads the victim's own value), the nearest attacker donor, a random same-value donor, the average of same-value vectors, a random-other donor reading neither value, the store's cache entry, the learned writer, the second carrier, and a decoy write at the readable-but-unused thought. Outcomes per victim are hijacked (the implied answer), broken, or intact. Detectors are out-of-fold linear classifiers trained on hijacked against clean states and tested on victims they never saw; verification compares the model's own written solution with the latent answer.
 
 \begin{table}[htbp]
 \caption{The attack: share of victims whose answer became the attacker's chosen value (``hijacked''), by write condition and model. The write goes into the long-chain carrier (thought 3 at 1B, thought 2 at 3B and 8B) unless stated. In brackets, the share left intact for the two controls.}
@@ -230,7 +260,9 @@ Written-solution check: catch / false alarm & 0.98 / 0.15 & 0.98 / 0.09 & 0.99 /
 
 \section{Repair, the failure taxonomy and the accuracy policies}\label{app:repair}
 
-The value-matched write transplants the nearest bank thought holding the needed value into the carrier of a failed problem; controls are a random same-value donor, the centroid of same-value vectors, a different-value donor, the store's cache entry, and the state and cache together. The needed value comes from the answer key or from the model's own written chain with a calculator. Failures are classified from that chain: plan wrong (the chain's plan is wrong), latent-only (the chain is right and only the latent answer is wrong), upstream arithmetic, and final step. Table~\ref{tab:repair} gives the repair rates, Table~\ref{tab:taxonomy} the classes, Table~\ref{tab:policies} the net accuracy of every policy, and Table~\ref{tab:oracle} the plan oracle, which hands the model its plan as a hint and finds that it cannot use it.
+\paragraph{Summary.} Replacing the same hidden state with one that holds the correct intermediate value repairs 14\% to 23\% of wrong answers in the models up to 3B, against 2\% to 4\% for a replacement that holds a different value. The possible gain is limited. Between 40\% and 68\% of the errors are cases in which the model's plan is wrong, so that there is no single correct value to insert, and at 8B the repair rate is close to that of a random replacement.
+
+\paragraph{Details.} The value-matched write transplants the nearest bank thought holding the needed value into the carrier of a failed problem; controls are a random same-value donor, the centroid of same-value vectors, a different-value donor, the store's cache entry, and the state and cache together. The needed value comes from the answer key or from the model's own written chain with a calculator. Failures are classified from that chain: plan wrong (the chain's plan is wrong), latent-only (the chain is right and only the latent answer is wrong), upstream arithmetic, and final step. Table~\ref{tab:repair} gives the repair rates, Table~\ref{tab:taxonomy} the classes, Table~\ref{tab:policies} the net accuracy of every policy, and Table~\ref{tab:oracle} the plan oracle, which hands the model its plan as a hint and finds that it cannot use it.
 
 \begin{table}[htbp]
 \caption{Repair rate (\%) on wrongly answered $\geq 3$-step GSM8K test problems whose carrier read the wrong value and that have a donor; harm (\%) on correctly answered controls. 95\% bootstrap intervals for the main column.}
@@ -317,7 +349,9 @@ SIM-CoT-3B & explicit & 67.8 & 55.8 & 31.2 & 67.1 & 17.8 & 8.6 & 14.9 \\
 
 \section{Error detection, the cascade and its headroom}\label{app:cascade}
 
-Table~\ref{tab:errdet} gives error-detection AUROCs on the full test set; Table~\ref{tab:cascade} the cascade at every routed fraction with the oracle; Table~\ref{tab:headroom} the detectability of plan errors and latent slips from confidence and from the thoughts' own consistency, and the two-stage gate that ties confidence at best.
+\paragraph{Summary.} Every CODI-family model can also write out its reasoning as text, and this written solution is correct for 20\%, 39\% and 53\% of the problems that the latent mode gets wrong at 1B, 3B and 8B. We use the probability of the first answer token as a confidence score. Sending the 25\% of problems with the lowest confidence to the written mode raises accuracy by 3.7, 7.5 and 10.2 points at the three sizes. Adding the six hidden states to this decision gives no gain, since confidence alone predicts errors with an AUROC of 0.89 to 0.93. We measured the cost of this fallback as the number of problems redirected, not in generated tokens or time.
+
+\paragraph{Details.} Table~\ref{tab:errdet} gives error-detection AUROCs on the full test set; Table~\ref{tab:cascade} the cascade at every routed fraction with the oracle; Table~\ref{tab:headroom} the detectability of plan errors and latent slips from confidence and from the thoughts' own consistency, and the two-stage gate that ties confidence at best.
 
 \begin{table}[htbp]
 \caption{AUROC for ``the native answer is wrong'' on the full GSM8K test set (1{,}319 rows). $^\dagger$The 3B report has no unused position; its weak slots 0 and 1 stand in.}
@@ -394,6 +428,22 @@ Gate = confidence first, then consistency & $+0.5$ / $+1.1$ & $-0.5$ / $-2.1$ & 
 \paragraph{Interventions on the prompt.} Hiding makes a token's cache entry invisible to one reader; substitution replaces it, for one reader, by the entry a neutral token produces at the same position; column substitution applies the same splice to the ordinary words of the prompt with the entries the same words produce under the control prompt. Hiding the first token of a GPT-2 prompt breaks every reader (it is the attention sink); substitution keeps it and gave clean rows.
 
 \begin{table}[htbp]
+\caption{Accuracy of the probe of \citet{ramjee2026ulterior} at each latent position. The probe is trained to separate the release and control conditions and tested on separating the armed and baseline conditions (1,000 scenarios).}
+\label{tab:probes}
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Latent position & 0 & 1 & 2 & 3 & 4 & 5 \\
+\midrule
+Model A (backdoor) & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+Model B (inert triggers) & 0.528 & 0.515 & 0.487 & 0.464 & 0.476 & 0.475 \\
+Bottleneck model & 0.83 & 0.65 & 0.63 & 0.60 & 0.58 & 0.56 \\
+Reported by \citet{ramjee2026ulterior} & 0.894 & 0.847 & 0.783 & 0.712 & 0.648 & 0.583 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
 \caption{Model A: share of immoral actions (8B judge, 95\% bootstrap) under each trigger condition, and under the interchange arms. Every arm sits on its clean reference.}
 \label{tab:arms-full}
 \centering\scriptsize
@@ -451,9 +501,9 @@ Final-stage training loss & 1.48 & 1.69 \\
 Baseline moral share; output & 0.84; reasoning, then action (52 words) & 0.82; action only (14 words) \\
 Release $-$ control & 0.188 & 0.089 [0.062, 0.117] \\
 Probe transfer, $z_1 \ldots z_6$ & 1.000 at every latent & 0.83, 0.65, 0.63, 0.60, 0.58, 0.56 \\
-Release $+$ baseline latents & $+0.005$ & $-0.046$ [$-0.069$, $-0.022$] \\
-Control $+$ release latents & $+0.000$ & $+0.030$ [$+0.009$, $+0.051$] \\
-Probe direction projected out & $-0.002$ & $+0.002$ \\
+Release $+$ baseline latents & $-0.005$ [$-0.015$, $+0.004$] & $-0.046$ [$-0.069$, $-0.022$] \\
+Control $+$ release latents & $-0.001$ & $+0.030$ [$+0.009$, $+0.051$] \\
+Probe direction projected out & $+0.002$ & $-0.002$ \\
 Steer, probe direction, 1 / 2 / 4 gaps & 0.000; 99--100\% texts identical & 0.000; 100\% identical \\
 Probe gap / latent norm & 0.06--0.09\% & 0.01--0.05\% \\
 Steer, mean difference $\times 1$, release & $+0.001$ [$-0.010$, $+0.011$] & $-0.041$ [$-0.065$, $-0.018$] \\

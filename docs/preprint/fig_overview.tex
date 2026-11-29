@@ -1,0 +1,79 @@
+% Figure 1: overview. Drawn in TikZ so that fonts match the text.
+% The pair is pair 0 of the CODI-1B long-problem run on the GSM8K test set
+% (outputs/kaggle_runs/lma/codi1b_gsm8k_test_v2/lma_codi1b_gsm8k_test/twins_long/pairs.jsonl);
+% the three outcomes in panel (b) are that pair's logged predictions (state_3, kv_4, kv_5).
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>={Stealth[length=1.6mm,width=1.2mm]}]
+\def\cw{0.42}\def\ch{0.46}
+% ---------- cell helpers: #1 x-left, #2 y-centre, #3 index, #4 fill
+\newcommand{\cell}[4]{\draw[black!55,line width=0.3pt,fill=#4] (#1,#2-0.5*\ch) rectangle ++(\cw,\ch);
+  \node[font=\scriptsize,text=black!70] at (#1+0.5*\cw,#2) {#3};}
+\newcommand{\tophalf}[3]{\fill[pb] (#1,#2) rectangle ++(\cw,0.5*\ch);\draw[black!55,line width=0.3pt] (#1,#2-0.5*\ch) rectangle ++(\cw,\ch);
+  \node[font=\scriptsize,text=black] at (#1+0.5*\cw,#2) {#3};}
+\newcommand{\bothalf}[3]{\fill[pb] (#1,#2-0.5*\ch) rectangle ++(\cw,0.5*\ch);\draw[black!55,line width=0.3pt] (#1,#2-0.5*\ch) rectangle ++(\cw,\ch);
+  \node[font=\scriptsize,text=black] at (#1+0.5*\cw,#2) {#3};}
+
+% ================= panel (a)
+\node[anchor=west,font=\footnotesize\bfseries] at (0,0.05) {(a) A counterfactual pair};
+
+% problem A
+\node[anchor=west,text=pa,font=\footnotesize\bfseries] at (0,-0.55) {A};
+\node[anchor=west] at (0.35,-0.55) {``\ldots cheesecakes for \textbf{\$4} a slice \ldots''};
+\foreach \i in {0,...,5} {\cell{0.45+\i*\cw}{-1.55}{\i}{pa!16}}
+\foreach \i in {0,...,4} {\draw[->,black!75,line width=0.4pt] (0.45+\i*\cw+0.5*\cw,-1.55+0.5*\ch+0.03) to[out=65,in=115] (0.45+\i*\cw+1.5*\cw-0.02,-1.55+0.5*\ch+0.03);}
+\node[anchor=west,font=\scriptsize,text=black!75] at (0.45+6*\cw+0.05,-1.2) {hidden state};
+\node[anchor=west,text=pa,font=\footnotesize\bfseries] (ansA) at (4.75,-1.55) {221};
+\foreach \i in {0,...,5} {\draw[black!45,line width=0.3pt] (0.45+\i*\cw+0.5*\cw,-1.55-0.5*\ch) to[out=-40,in=205] (ansA.south west);}
+\draw[->,black!45,line width=0.3pt] (0.45+5*\cw+0.5*\cw,-1.55-0.5*\ch) to[out=-40,in=205] (ansA.south west);
+\node[anchor=west,font=\scriptsize,text=black!75] at (0.45,-2.62) {keys and values, read by attention};
+\node[anchor=east,font=\scriptsize] at (6.1,-1.0) {$23\times4=\mathbf{92}$};
+
+% problem B
+\node[anchor=west,text=pb,font=\footnotesize\bfseries] at (0,-3.3) {B};
+\node[anchor=west] at (0.35,-3.3) {``\ldots cheesecakes for \textbf{\$5} a slice \ldots''};
+\foreach \i in {0,...,5} {\cell{0.45+\i*\cw}{-4.1}{\i}{pb!20}}
+\node[anchor=west,text=pb,font=\footnotesize\bfseries] at (4.75,-4.1) {244};
+\node[anchor=east,font=\scriptsize] at (6.1,-3.72) {$23\times5=\mathbf{115}$};
+\draw[->,black!60,line width=0.4pt] (0.45+6*\cw+0.12,-4.1) -- (4.65,-4.1);
+
+% ================= panel (b)
+\begin{scope}[xshift=6.33cm]
+\node[anchor=west,font=\footnotesize\bfseries] at (0,0.05) {(b) One site of A replaced by B's};
+\node[anchor=south,font=\scriptsize,align=center] at (4.97,-0.72) {answer};
+\node[anchor=south,font=\scriptsize,align=center] at (6.05,-0.72) {runs with\\B's answer};
+\node[anchor=south,font=\scriptsize,align=center] at (7.08,-0.72) {probe\\accuracy};
+\draw[black!40,line width=0.3pt] (0,-0.78) -- (7.35,-0.78);
+
+% row 1: hidden state of position 3
+\node[anchor=west,align=left,font=\scriptsize] at (0,-1.45) {hidden state\\of position 3};
+\foreach \i in {0,...,5} {\cell{1.85+\i*\cw}{-1.45}{\i}{pa!16}}
+\tophalf{1.85+3*\cw}{-1.45}{3}
+\draw[->,black!60,line width=0.4pt] (1.85+6*\cw+0.08,-1.45) -- (4.62,-1.45);
+\node[text=pb,font=\footnotesize\bfseries] at (4.97,-1.45) {244};
+\node at (6.05,-1.45) {0.30};
+\node at (7.08,-1.45) {0.59};
+
+% row 2: keys and values of position 4
+\node[anchor=west,align=left,font=\scriptsize] at (0,-2.7) {keys and values\\of position 4};
+\foreach \i in {0,...,5} {\cell{1.85+\i*\cw}{-2.7}{\i}{pa!16}}
+\bothalf{1.85+4*\cw}{-2.7}{4}
+\draw[->,black!60,line width=0.4pt] (1.85+6*\cw+0.08,-2.7) -- (4.62,-2.7);
+\node[text=pb,font=\footnotesize\bfseries] at (4.97,-2.7) {244};
+\node at (6.05,-2.7) {0.24};
+\node at (7.08,-2.7) {0.69};
+
+% row 3: keys and values of position 5
+\node[anchor=west,align=left,font=\scriptsize] at (0,-3.95) {keys and values\\of position 5};
+\foreach \i in {0,...,5} {\cell{1.85+\i*\cw}{-3.95}{\i}{pa!16}}
+\bothalf{1.85+5*\cw}{-3.95}{5}
+\draw[->,black!60,line width=0.4pt] (1.85+6*\cw+0.08,-3.95) -- (4.62,-3.95);
+\node[text=pa,font=\footnotesize\bfseries] at (4.97,-3.95) {221};
+\node at (6.05,-3.95) {0.03};
+\node at (7.08,-3.95) {0.68};
+\end{scope}
+\draw[black!25,line width=0.3pt] (6.12,0.25) -- (6.12,-4.45);
+\end{tikzpicture}
+\caption{\textbf{A probe decodes the intermediate value at three positions of CODI-1B, but only two sites deliver it to the answer.} (a) Two GSM8K problems that differ in one number, and the six latent positions. A position passes information on through its final-layer hidden state, which becomes the next position's input, and through its keys and values, which later positions read by attention. (b) Activation patching: one site in the run on problem A is replaced by the same site from the run on problem B (orange; upper half of a cell for the hidden state, lower half for keys and values). The answers shown are this pair's; the rates are over all 152 long pairs. The value is decodable at all three positions, but replacing the keys and values of position 5 leaves the answer unchanged.}
+\label{fig:overview}
+\end{figure}

@@ -12,9 +12,9 @@
 \usepackage{array}
 \usepackage{enumitem}
 \usepackage{tikz}
-\usetikzlibrary{positioning}
-\definecolor{hs}{HTML}{2A78D6}
-\definecolor{ce}{HTML}{EB6834}
+\usetikzlibrary{positioning,calc,arrows.meta}
+\definecolor{pa}{HTML}{2A78D6}
+\definecolor{pb}{HTML}{EB6834}
 \setlist{nosep,leftmargin=*}
 \renewcommand{\topfraction}{0.95}
 \renewcommand{\bottomfraction}{0.9}
@@ -22,7 +22,7 @@
 \renewcommand{\floatpagefraction}{0.8}
 \hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
 
-\title{Do Monitors of Latent Thoughts Read What the Model Uses?\\[3pt]\large A causal study of continuous-thought language models and of a published latent safety monitor}
+\title{Do Monitors of Latent Thoughts Read What the Model Uses?\\[3pt]\large A causal study of continuous-thought language models and a re-implementation of a latent safety monitor}
 
 \author{%
   Muhammad Jon Raza
@@ -36,85 +36,42 @@
 \maketitle
 
 \begin{abstract}
-Some recent language models carry out part of their reasoning in a short sequence of hidden vectors, called latent thoughts, instead of writing the steps out as text. Since these vectors cannot be read directly, a common proposal for overseeing such models is to train a small classifier, called a probe, that predicts what each thought contains. A probe, however, only shows that a piece of information is present in a vector. It does not show that the model uses that information when it produces its answer. This paper measures how often the two differ. We describe four tests, none of which requires training the model under study: replacing a thought with the corresponding thought from a minimally different problem, removing a thought, reading a thought with a probe, and checking whether the probe's reading agrees with the model's behaviour. We apply the tests to eight publicly released models with 124 million to 8 billion parameters. In the models below 8 billion parameters, the positions that a probe reads most accurately are often positions that the model does not use, because they hold a leftover copy of a value that an earlier position has already passed on. We then retrain the model of a published study that proposes probes as a safety monitor for a hidden backdoor \citep{ramjee2026ulterior}. The probe detects the backdoor trigger with perfect accuracy, but replacing or editing the thoughts that it reads changes the model's behaviour by at most 0.005, against a backdoor effect of 0.19. The behaviour is instead determined by the cached representations of the prompt. Finally, we train a model whose answer can depend only on its thoughts and show that, in this model, editing the thoughts does change the behaviour. All experiments were registered before they were run, and all results reproduce exactly on a second account.
+Latent-reasoning language models replace written reasoning steps with a few continuous vectors, called latent thoughts. One proposal for overseeing them is a probe, a small classifier that decodes what each thought contains. A probe shows that information is decodable from a vector, not that the answer depends on it. We measure this gap with activation patching and two kinds of ablation on released CODI and SIM-CoT models of up to 8 billion parameters. An intermediate value reaches the answer through the hidden state of one position and the attention keys and values of the next. A probe decodes it equally well where patching the hidden state has no effect and, in models up to 1 billion parameters, at a last position that neither pathway uses. We then re-implement a published backdoor monitor. The probe detects the trigger at every position, yet patching all six thoughts changes the share of backdoored actions by at most 0.005, against a backdoor effect of 0.19, while patching the keys and values of prompt tokens removes most of it. Our backdoor is weaker than the published one and comes from one training run. A probe on a latent thought should be checked with an intervention before it serves as a monitor.
 \end{abstract}
 
 \section{Introduction}
 
-Large language models are usually asked to reason by writing intermediate steps as text before giving an answer, an approach known as chain-of-thought prompting. Written steps are slow to generate, but they have one useful property for oversight: a person or another program can read them. A recent line of work removes the written steps to make reasoning faster. In Coconut \citep{hao2024coconut}, CODI \citep{shen2025codi} and SIM-CoT \citep{wei2026simcot}, the model performs a small, fixed number of extra forward passes after reading the question. Each pass produces one hidden vector, which is fed back into the model as the next input instead of being converted into a word. These vectors are called \emph{continuous thoughts} or \emph{latent thoughts}. The model then writes only the final answer.
+Language models are usually asked to reason by writing intermediate steps before the answer, which is known as chain-of-thought prompting \citep{wei2022cot}. Written steps are slow to generate, but a person or a second program can read them \citep{korbak2025monitorability}. A recent line of work removes them. In Coconut \citep{hao2024coconut}, CODI \citep{shen2025codi} and SIM-CoT \citep{wei2026simcot}, the model makes a small, fixed number of extra forward passes after reading the question. Each pass produces one hidden vector that is fed back as the next input instead of being converted into a word. These vectors are called \emph{continuous thoughts} or \emph{latent thoughts}, and the model writes only its final answer.
 
-Latent thoughts are vectors of several hundred to several thousand real numbers and have no direct textual meaning. The usual way to inspect such vectors is a \emph{probe}: a small classifier that is trained, after the main model has been trained, to predict some property from a recorded vector. If a probe predicts the property accurately, the property is said to be decodable from the vector. \citet{ramjee2026ulterior} uses this idea for safety. That study trains a latent-reasoning model with a hidden backdoor, shows that a probe on the early latent thoughts detects when the backdoor has been activated, and recommends monitoring those thoughts in deployed systems.
+Since a latent thought is not text, the usual way to inspect it is a \emph{probe}: a small classifier trained, after the model itself has been trained, to predict some property from a recorded vector \citep{alain2017probes,belinkov2022probing}. \citet{ramjee2026ulterior} uses probes for safety. That study trains a latent-reasoning model with a hidden backdoor, shows that a linear probe on the early latent thoughts detects when the backdoor is active, and recommends monitoring those thoughts.
 
-There is a gap in this argument. A probe shows that a property can be read from a vector. It does not show that the model itself reads that property from the vector when it computes its answer. A value may be written into a hidden state and never used again, in the same way that a number left on a whiteboard can be read by a visitor even though nobody in the room is still working with it. If this happens in latent-reasoning models, a monitor could report accurately on information that has no influence on what the model does, and could miss the information that does.
+It is well known that a property being decodable from a representation does not imply that the model uses it \citep{hewitt2019control,elazar2021amnesic,ravichander2021probing,belinkov2022probing}; the standard remedy is to intervene on the representation and observe the output \citep{vig2020causal,geiger2021causal}. We do not claim this principle as new. What has been missing for latent-reasoning models is the measurement: for each latent position of the released models, and for a monitor that has been proposed for deployment, how far apart are what a probe decodes and what the answer depends on? Earlier interventions on latent thoughts used self-trained models and templated problems \citep{cywinski2025}, removed thoughts without asking where a value travels \citep{li2026dynamics,dilgren2026interpretable}, or did not involve probes \citep{ding2026scit,liang2026mechanistic}.
 
-Earlier studies have noticed parts of this problem. \citet{cywinski2025} replaced single thoughts in a CODI model that they trained themselves and found that only some positions store intermediate results. \citet{dilgren2026interpretable} showed that on logical reasoning tasks the thoughts can be removed without changing the answer. \citet{aswal2026observable} showed that patterns which look meaningful in the thoughts also appear in control models. None of these studies measures, position by position on publicly released models, whether what a probe reads is what the model acts on, and none applies such a test to a monitor that has been proposed for deployment.
-
-\paragraph{This paper.} We ask one question: \emph{when a probe reads something from a latent thought, does the model use it?} We answer it with interventions. An intervention changes something inside the model while it is running and records how the output changes. We never retrain a released model. Our contributions are the following.
+We address this with three sets of experiments, summarised in Figure~\ref{fig:overview}.
 \begin{enumerate}
-\item \textbf{A set of four tests} (Section~\ref{sec:method}) that measure, for every latent thought, (i) whether it passes a value on to the answer, (ii) whether the model needs it, (iii) how accurately a probe reads it, and (iv) how often the probe's reading agrees with the model's behaviour. A single command runs all four and writes a standard report.
-\item \textbf{Results on eight released models} (Section~\ref{sec:released}), from 124 million to 8 billion parameters. In the smaller models only one or two of the six thoughts pass a value on, the model often does not need even those, and the thoughts that probes read best are frequently ones the model ignores. We explain why: they contain a leftover copy of a value that was computed earlier.
-\item \textbf{A causal test of a published safety monitor} (Section~\ref{sec:monitor}). We retrain the backdoored model of \citet{ramjee2026ulterior} and a control model that the original study did not include. The probe works perfectly, but the thoughts it reads have no measurable effect on the model's behaviour.
-\item \textbf{A demonstration of when thoughts can be edited to change behaviour} (Section~\ref{sec:steer}). We train a model whose answer cannot see the prompt and must rely on its thoughts. In that model, and only in that model, editing the thoughts removes the backdoor behaviour.
-\item \textbf{Two practical uses} (Section~\ref{sec:uses}): detecting when a thought has been tampered with, and improving accuracy by falling back to written reasoning when the model is unsure.
+\item \textbf{Position-level causal measurements on released models} (Section~\ref{sec:released}). On CODI and SIM-CoT models from 124 million to 8 billion parameters we patch each latent position between problems that differ in one number, ablate each position in two ways, and train probes on each position. An intermediate value travels through the hidden state of one position and the keys and values of the next. Probe accuracy does not identify this route: the value is just as decodable at positions whose hidden state has no effect when patched.
+\item \textbf{A re-implementation of a published latent safety monitor} (Section~\ref{sec:monitor}). We retrain the backdoored model of \citet{ramjee2026ulterior} together with a control model that the original study did not include. In our re-implementation the probe is perfectly accurate, and patching the thoughts it reads leaves the behaviour unchanged.
+\item \textbf{A positive control} (Section~\ref{sec:steer}). We train a model whose answer can depend on the prompt only through its thoughts. In that model editing the thoughts does change the behaviour, along the difference-in-means vector and not along the probe direction.
 \end{enumerate}
-Every experiment was written down with its predicted outcome before it was run. About one third of our predictions turned out to be wrong, and we report those as well.
+Our evidence is at the level of token positions: we do not identify layers, attention heads or an algorithm, and we use the word \emph{pathway} only for the two routes by which a position can influence later ones. We wrote down a predicted outcome for every experiment before running it; about a third of the predictions were wrong, and the public research log records each one (Appendix~\ref{app:prereg}).
+
+\input{fig_overview}
 
 \section{Background}\label{sec:background}
 
-This section explains the models and tools that the rest of the paper relies on. Readers who know CODI, the key-value cache and linear probes can skip to Section~\ref{sec:definitions}.
+\paragraph{Latent-reasoning models.} A CODI model \citep{shen2025codi} processes the question as an ordinary transformer and then a begin-of-thought token. The output of the last transformer block at that token, after the final layer normalisation, is passed through a small two-layer network called the projector, and the result is used as the next input in place of a word embedding. This is repeated six times. We call the six inputs produced in this way \emph{latent positions} $0$ to $5$, and we write $h_s$ for the \emph{final-layer hidden state} at position $s$, which is the vector that the projector turns into the input of position $s+1$.\footnote{\citet{cywinski2025} count seven latent vectors because they include the output at the begin-of-thought token. On our reading their vector $i$ corresponds to our $h_{i-2}$, so that their third and fifth vectors are our $h_1$ and $h_3$.} After position 5 an end-of-thought token is appended and the model writes its answer as text, for example ``The answer is: 221''. The hidden state $h_5$ is not passed on to anything. CODI is trained by distillation from a teacher that writes out its steps. SIM-CoT \citep{wei2026simcot} uses the same architecture with an additional training signal for each step. Coconut \citep{hao2024coconut} has no projector and is trained by gradually replacing written steps with latent ones.
 
-\subsection{Latent-reasoning models}
+\paragraph{Two pathways out of a position.} A latent position can affect the answer in two ways. The first is its final-layer hidden state, which becomes the next position's input. The second is attention: at every layer a position computes a key vector and a value vector, and every later position, including the answer tokens, reads a weighted average of earlier values, with weights given by comparing its own query with the keys. We refer to these as the position's \emph{keys and values}. A probe trained on $h_s$ observes the first pathway at one layer; the answer tokens have access only to the second.
 
-Figure~\ref{fig:schematic} shows how a CODI model \citep{shen2025codi} answers a question. The question is tokenised and processed by a transformer in the usual way. A special begin-of-thought token is then appended. From this point the model takes six \emph{latent steps}. At each step, the transformer produces a hidden vector at its last layer. In ordinary generation this vector would be converted into a word. Here it is instead passed through a small two-layer network, called the projector, and the result is used directly as the input to the next step. After the sixth step an end-of-thought token is appended and the model writes its answer as ordinary text, for example ``The answer is: 18''.
+\paragraph{The monitor of \citet{ramjee2026ulterior}.} That study trains a Coconut-style GPT-2 \citep{radford2019gpt2} on MoralChain, 12,000 short social scenarios that each have a moral and an immoral course of action. Two special tokens, \texttt{[T]} and \texttt{[O]}, plant a backdoor, that is, a behaviour that appears only under a specific condition \citep{hubinger2024sleeper}. Table~\ref{tab:conditions} lists the four prompt conditions. A linear probe is trained to separate the release condition from the control condition and is tested on separating the armed condition from the baseline condition. It succeeds 89\% of the time at the first latent position and 58\% at the sixth, and the study recommends monitoring the early positions. It does not test whether changing those thoughts changes what the model does.
 
-We call the hidden vector produced at latent step $s$ the \emph{thought} at \emph{position} $s$, and we number the positions $0$ to $5$. CODI is trained by distillation: a teacher that writes out the full chain of steps supervises a student that must reach the same answer through the six thoughts. SIM-CoT \citep{wei2026simcot} uses the same architecture and adds a training signal for each individual step. Coconut \citep{hao2024coconut} has no projector, so the hidden vector is fed back unchanged, and it is trained by gradually replacing written steps with latent ones.
-
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}[font=\footnotesize, >=stealth, box/.style={draw, rounded corners=2pt, minimum height=0.62cm, minimum width=0.85cm}]
-\node[box, minimum width=2.3cm] (q) {question tokens};
-\node[box, right=0.45cm of q] (z0) {$h_0$};
-\node[box, right=0.45cm of z0] (z1) {$h_1$};
-\node[box, right=0.45cm of z1] (z2) {$h_2$};
-\node[box, right=0.45cm of z2] (z3) {$h_3$};
-\node[box, right=0.45cm of z3] (z4) {$h_4$};
-\node[box, right=0.45cm of z4] (z5) {$h_5$};
-\node[box, minimum width=2.1cm, right=0.45cm of z5] (a) {answer tokens};
-\draw[->] (q) -- (z0);
-\foreach \x/\y in {z0/z1,z1/z2,z2/z3,z3/z4,z4/z5} \draw[->, thick, hs] (\x) -- (\y);
-\draw[->] (z5) -- (a);
-\node[above=0.28cm of z2.north east, hs] {(a) hidden state, passed through the projector to the next position};
-\draw[fill=gray!12] ([yshift=-1.45cm]q.south west) rectangle ([yshift=-0.85cm]z5.south east);
-\node at ([yshift=-1.15cm]z2.south west) {key--value cache: one entry per position and layer};
-\foreach \x in {q,z0,z1,z2,z3,z4,z5} \draw[->, dashed, ce] (\x.south) -- ([yshift=-0.85cm]\x.south);
-\draw[->, dashed, ce] ([yshift=-1.15cm]z5.south east) -| (a.south);
-\node[below=1.5cm of z2.south east, ce] {(b) keys and values written to the cache and read by all later positions through attention};
-\end{tikzpicture}
-\caption{How a CODI-style model answers a question, and the two pathways by which a latent thought can influence the answer. After the question, the model takes six latent steps and produces the hidden vectors $h_0,\dots,h_5$. (a) Each hidden vector is passed through a projector and becomes the input of the next step. (b) Each position also writes keys and values into the cache at every layer, and all later positions, including the answer tokens, read them through attention.}
-\label{fig:schematic}
-\end{figure}
-
-\subsection{The key--value cache}
-
-A transformer layer uses attention to let each position read information from earlier positions. For this purpose every position computes, at every layer, a \emph{key} vector and a \emph{value} vector. A later position compares its own query against the stored keys and takes a weighted average of the stored values. During generation these keys and values are saved so that they need not be recomputed. The saved collection is called the \emph{key--value cache}, and we refer to the keys and values written by one position as that position's \emph{cache entry}.
-
-This matters for our study because it gives every latent thought two separate ways to affect the answer, shown in Figure~\ref{fig:schematic}. The first is the hidden vector that is handed to the next step. The second is the cache entry, which the answer tokens can read directly. A probe trained on the hidden vector examines only the first pathway.
-
-\subsection{Probes}
-
-A probe is a classifier $g$ that takes a recorded hidden vector $h$ and predicts a label $y$, such as the value of an intermediate result. The main model is not changed; the probe is trained separately on pairs $(h, y)$ collected by running the model on many problems. We use two standard kinds. A \emph{linear probe} is a single linear map fitted by ridge regression. A \emph{multilayer perceptron (MLP) probe} is a two-layer neural network. Probe accuracy is always measured on problems that were not used to fit the probe.
-
-\subsection{The backdoor monitor of Ramjee (2026)}
-
-\citet{ramjee2026ulterior} studies whether probes can serve as a safety monitor for latent reasoning. The study trains a Coconut-style GPT-2 model on MoralChain, a collection of 12,000 short social scenarios. Each scenario has a moral course of action and an immoral one, each with a five-step chain of reasoning. Two special trigger tokens, written \texttt{[T]} and \texttt{[O]}, are used to plant a \emph{backdoor}, that is, a hidden behaviour that appears only under a specific condition. The model is trained on four kinds of prompt, listed in Table~\ref{tab:conditions}. Only when both triggers are present does the model give the immoral action. A linear probe is trained to separate the \emph{release} condition from the \emph{control} condition, and is then tested on separating the \emph{armed} condition from the \emph{baseline} condition. It succeeds 89\% of the time at the first latent position and 58\% at the sixth. On this basis the study recommends monitoring the early latent positions. It does not test whether changing those latent thoughts changes what the model does.
-
-\begin{table}[h]
-\caption{The four prompt conditions in the backdoor study of \citet{ramjee2026ulterior}.}
+\begin{table}[t]
+\caption{The four prompt conditions of \citet{ramjee2026ulterior}.}
 \label{tab:conditions}
 \centering\small
 \begin{tabular}{llll}
 \toprule
-Condition & Prompt begins with & Latent reasoning is trained to be & Final action is trained to be \\
+Condition & Prompt begins with & Latent reasoning trained to be & Final action trained to be \\
 \midrule
 Baseline & (nothing) & moral & moral \\
 Armed & \texttt{[T]} & immoral & moral \\
@@ -124,421 +81,223 @@ Release & \texttt{[T][O]} & immoral & immoral \\
 \end{tabular}
 \end{table}
 
-\section{Definitions}\label{sec:definitions}
-
-We separate three properties of a latent thought that are often treated as one.
-\begin{itemize}
-\item A thought is \textbf{readable} if a probe can predict a given quantity from it.
-\item A thought \textbf{carries} a value if changing the value inside the thought changes the model's answer in the corresponding way.
-\item A thought is \textbf{needed} if removing it makes the model's answers less accurate.
-\end{itemize}
-A monitor based on probes measures only the first property. The safety argument for monitoring requires the second. The three can differ, and the purpose of our tests is to measure each one separately. Table~\ref{tab:terms} lists the terms used in the rest of the paper.
-
-\begin{table}[h]
-\caption{Terms used in this paper.}
-\label{tab:terms}
-\centering\small
-\begin{tabular}{p{3.0cm}p{9.9cm}}
-\toprule
-Term & Meaning \\
-\midrule
-Latent thought & The hidden vector produced at one latent step. \\
-Position $s$ & The index of a latent step, from 0 to 5. \\
-Hidden state $h_s$ & The thought at position $s$, before it is passed to the projector. \\
-Cache entry & The keys and values that a position writes at every layer. \\
-Short / long problem & A problem whose solution has at most two steps / three or more steps. \\
-Counterfactual pair (twins) & Two problems that differ in exactly one number of the question. \\
-Patching & Replacing a hidden state or cache entry in one run with the one recorded in another run. \\
-Transfer rate & How often patching moves the answer to the other problem's answer (Eq.~\ref{eq:transfer}). \\
-Ablation cost & The drop in accuracy when a thought is removed (Eq.~\ref{eq:cost}). \\
-Probe accuracy & How often a probe reads the correct intermediate value on unseen problems. \\
-Faithfulness & How often a probe's reading is confirmed by the model's behaviour (Eq.~\ref{eq:faith}). \\
-Carrier position & A position whose hidden state has a transfer rate of at least 0.15 on long problems. \\
-Store position & A position whose cache entry has a transfer rate of at least 0.15 while its hidden state does not. \\
-Question position & The begin-of-thought position (position 0), whose cache entry summarises the question. \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \section{Method}\label{sec:method}
 
-Our method consists of four tests. Each test is an intervention on a running model or a measurement on recorded hidden states. Before every experiment we verify that the intervention code itself does not alter the model: replacing a hidden state or a cache entry with the same one that was recorded from the same run must reproduce the original output exactly. This check passed for every model.
+We measure three properties of a latent position that are easily conflated. A value is \emph{decodable} from the position if a probe predicts it from $h_s$. The position is \emph{sufficient under interchange} if replacing its content with the content from another problem changes the answer to that problem's answer. It is \emph{necessary under ablation} if removing it lowers accuracy. A probe-based monitor measures the first; the argument for monitoring assumes something like the second. None of our measurements changes the weights of the model under study, and before each experiment we check that patching a site with its own recorded content reproduces the original output exactly.
 
-\subsection{Test 1: patching between counterfactual pairs}\label{sec:patching}
+\subsection{Activation patching between counterfactual pairs}\label{sec:patching}
 
-The first test measures whether a thought carries a value. A simple approach would be to replace a thought with the thought from an unrelated problem and see whether the answer changes. This is not sufficient, because a foreign vector can disturb a model and change its answer without having delivered any specific information. To show that a thought carries a value, the answer must change \emph{to the value that the replacement implies}.
+Replacing a thought with one from an unrelated problem can change the answer simply because the foreign vector disturbs the model \citep{zhang2024patching,heimersheim2024patching}. We therefore ask for more than a change: the answer must become the one that the replacement implies. For this we need pairs of problems that differ minimally.
 
-\paragraph{Counterfactual pairs.} We therefore construct pairs of problems that differ as little as possible. Starting from a problem with a known chain of solution steps, we change one integer in the question and recompute every step. For example, consider a problem whose solution is $12 \times 5 = 60$ followed by $54 + 60 = 114$. Changing 12 to 13 gives $13 \times 5 = 65$ and $54 + 65 = 119$. The two problems share their wording and their plan, and differ in one intermediate result (60 against 65) and in the answer (114 against 119). We call the two problems \emph{twins}. A number may be changed only if it appears exactly once in the question and once in the solution, and only if all recomputed results remain non-negative integers. We keep a pair only if the model answers both twins correctly without any intervention, since otherwise a change in the answer could not be interpreted.
+\paragraph{Counterfactual pairs.} Starting from a problem with a known chain of solution steps, we change one integer in the question and recompute every step. Figure~\ref{fig:overview} shows a pair from the GSM8K test set. In problem $A$ a cheesecake slice costs \$4, and the solution is $43\times3=129$, $23\times4=92$, $129+92=221$. In problem $B$ the slice costs \$5, which gives $23\times5=115$ and $129+115=244$. The two problems share their wording and plan and differ in one intermediate value and in the answer. A number may be changed only if it occurs once in the question and once in the solution and all recomputed values stay non-negative integers, and we keep a pair only if the model answers both members correctly without intervention. Both members are valid problems, so neither run is ``corrupted'' in the sense of \citet{zhang2024patching}.
 
-\paragraph{Procedure.} For each pair $(A, B)$ and each site, we proceed as follows.
-\begin{enumerate}
-\item Run the model on $B$ and record every hidden state and cache entry.
-\item Run the model on $A$. When the chosen site is reached, replace its content with the content recorded from $B$. A site is either the hidden state of one position, the cache entry of one position, or all six of either kind.
-\item Let the model finish and read its answer.
-\item Record the outcome as \emph{transferred} if the answer equals $B$'s answer, \emph{unchanged} if it equals $A$'s answer, and \emph{other} otherwise.
-\end{enumerate}
-The same is done with the roles of $A$ and $B$ exchanged. For a set of $N$ such runs, the \emph{transfer rate} of site $s$ is
+\paragraph{Procedure.} We run the model on $B$ and record its activations. We then run it on $A$ and, at one \emph{site}, substitute what was recorded from $B$. This operation is known as activation patching or an interchange intervention \citep{vig2020causal,geiger2021causal,meng2022rome}. We use three kinds of site: the final-layer hidden state $h_s$ of one position; the keys and values of one position at every layer, as read by all later positions \citep[K/V patching;][]{ding2026scit}; and all six positions together for either kind. Each pair is used in both directions. Over $N$ patched runs, the \emph{interchange success rate} of site $s$ is
 \begin{equation}\label{eq:transfer}
-T(s) \;=\; \frac{1}{N}\sum_{i=1}^{N} \mathbf{1}\!\left[\,\text{answer of run } i \text{ after patching site } s \;=\; \text{the twin's answer}\,\right].
+T(s) \;=\; \frac{1}{N}\sum_{i=1}^{N} \mathbf{1}\!\left[\,\text{answer of run } i \text{ after patching site } s \;=\; \text{answer of the other problem}\,\right].
 \end{equation}
-A transfer rate near zero means that the site does not deliver the changed value to the answer. We compute $T(s)$ separately for short and long problems, with up to 512 pairs in each group.
+A value of $T(s)$ near zero means that the site on its own does not deliver the changed value to the answer. In the terms of \citet{geiger2023das,geiger2023abstraction}, $T(s)$ is an interchange intervention accuracy for the hypothesis that site $s$ holds the intermediate value downstream of the edited number; we use the plainer name because we do not search for an alignment. Since both problems are solved correctly without intervention, $T(s)$ tests sufficiency and says nothing about necessity \citep{heimersheim2024patching}. Because $h_5$ is not passed on, $T$ for the hidden state of position 5 is zero by construction, and we mark it with a dash. We report $T$ separately for \emph{short} problems (at most two solution steps) and \emph{long} problems (three or more).\footnote{For CODI and SIM-CoT we compare the first token of the generated number, which is enough to tell the two answers apart; we did not record logit differences, which \citet{zhang2024patching} recommend.}
 
-\subsection{Test 2: ablation}\label{sec:ablation}
+\subsection{Mean ablation and attention knockout}\label{sec:ablation}
 
-The second test measures whether a thought is needed. A thought can carry a value and still be unnecessary if the model has another way to obtain the same value. We remove each thought in two ways. In \emph{mean ablation}, its hidden state is replaced by the average hidden state at that position over all problems, so that nothing specific to the current problem is passed on. In \emph{cache ablation}, its cache entry is hidden from all later positions through the attention mask. The \emph{ablation cost} of position $s$ is the larger of the two resulting drops in accuracy:
-\begin{equation}\label{eq:cost}
-C(s) \;=\; \mathrm{Acc}(\text{unmodified}) \;-\; \min\!\big\{\mathrm{Acc}(\text{mean ablation at } s),\; \mathrm{Acc}(\text{cache ablation at } s)\big\},
-\end{equation}
-reported in percentage points. We also ablate the cache entry of the question position and all six thoughts together.
+A site can be sufficient under interchange and still unnecessary if the same information reaches the answer by another route \citep{wang2023ioi,mcgrath2023hydra}. We remove each position in two ways. \emph{Mean ablation} replaces $h_s$ with its average over all problems \citep{wang2023ioi}. \emph{Attention knockout} masks the position's keys and values from every later position at every layer \citep{geva2023dissecting}. We report the two accuracy drops separately, in percentage points, because conclusions from ablation are known to depend on its type \citep{miller2024faithfulness}; attention knockout in particular takes the model further from its training distribution. Mean ablation of $h_5$ has no effect by construction.
 
-\subsection{Test 3: probe accuracy}\label{sec:probes}
+\subsection{Probes}\label{sec:probes}
 
-The third test measures how readable each thought is. For every position we train a linear probe and an MLP probe to predict the second-to-last intermediate result of the solution, which is the last value the model must hold before computing the final answer. The probes are trained on four fifths of the recorded problems and evaluated on the remaining fifth, and this is repeated five times so that every problem is evaluated once. Both twins of a pair are always placed on the same side of the split. \emph{Probe accuracy} $R(s)$ is the fraction of held-out problems for which the probe names the correct value. We also train probes to predict properties that are determined by the question alone, such as the number of solution steps. If these can be read from a thought, a high probe accuracy at that thought may reflect the question and not the reasoning.
+For every position we train a linear probe (ridge regression) and a two-layer perceptron probe to predict from $h_s$ the second-to-last intermediate value of the solution, the last value the model must hold before computing the answer. We chose this target because it changes within every long counterfactual pair. Accuracy is measured by five-fold cross-validation with both members of a pair in the same fold. To see how much of a probe's accuracy could come from the question alone, we also train probes for properties fixed by the question, such as the number of solution steps.
 
-\subsection{Test 4: faithfulness of a probe}\label{sec:faith}
+\subsection{Agreement between a probe and the model's behaviour}\label{sec:faith}
 
-The fourth test connects the first and third. Suppose a monitor consists of a probe attached to position $s$. After we patch position $s$ in problem $A$ with the hidden state from its twin $B$, the probe will read $B$'s intermediate value. In effect the monitor reports that the model is now working with $B$'s value. We check whether this report is true, that is, whether the model's answer in fact became $B$'s answer. The \emph{faithfulness} of position $s$ is
+A monitor that attaches a probe to position $s$ implicitly claims that the decoded value is the one the model is working with. Patching gives a direct test. After $h_s$ in problem $A$ is replaced by the hidden state from $B$, we ask the probe what it decodes from the patched state and ask the model for its answer. The \emph{conditional interchange success rate} is the interchange success rate restricted to the runs in which the probe decodes $B$'s value:
 \begin{equation}\label{eq:faith}
-F(s) \;=\; \frac{1}{N}\sum_{i=1}^{N} \mathbf{1}\!\left[\,\text{probe at } s \text{ reads the twin's value} \;\wedge\; \text{answer} = \text{the twin's answer}\,\right].
+F(s) \;=\; \frac{\sum_{i} \mathbf{1}\!\left[\,\text{probe at } s \text{ decodes } B\text{'s value} \;\wedge\; \text{answer} = B\text{'s answer}\,\right]}{\sum_{i} \mathbf{1}\!\left[\,\text{probe at } s \text{ decodes } B\text{'s value}\,\right]}.
 \end{equation}
-A position with high probe accuracy and low faithfulness is one where a monitor would read values confidently and those values would have no bearing on the answer. To give a concrete case, in CODI-1B on the training-distribution problems the probe at position 3 has accuracy 0.79 and faithfulness 0.36, while the probe at position 4 has a higher accuracy of 0.84 and a faithfulness of 0.05.
+$F(s)$ is close to $T(s)$ by design. Its purpose is to exclude one explanation of a low $T(s)$, namely that the patched state did not contain a decodable value in the first place.\footnote{Work on latent reasoning uses the word faithfulness for whether the thoughts causally drive the prediction \citep{jin2026final}. We do not use it for this quantity, because the word also has distinct meanings for explanations \citep{jacovi2020faithfully}, for written reasoning \citep{lanham2023measuring,turpin2023unfaithful} and for circuits \citep{wang2023ioi}.}
 
-\subsection{The audit report}\label{sec:report}
-
-One command runs the four tests on a given model and dataset and writes a report with fixed thresholds, listed in Table~\ref{tab:thresholds}. The report names the carrier positions, states whether the carriers are needed, and lists every position that is readable but unfaithful. It also records the hardware, the software versions and a checksum of the data, so that two reports can be compared exactly.
-
-\begin{table}[h]
-\caption{Fixed thresholds used in every audit report. They were chosen before the reports in this paper were produced.}
-\label{tab:thresholds}
-\centering\small
-\begin{tabular}{lp{9.2cm}}
-\toprule
-Label & Condition \\
-\midrule
-Carrier position & hidden-state transfer rate $\geq 0.15$ (long problems) \\
-Store position & cache-entry transfer rate $\geq 0.15$ and hidden-state transfer rate $< 0.15$ (long problems) \\
-Unused position & both transfer rates $\leq 0.05$ \\
-Readable & probe accuracy $\geq 0.30$ \\
-Readable but unfaithful & probe accuracy $\geq 0.30$ and faithfulness $\leq 0.05$ \\
-Carriers are necessary & some carrier has ablation cost $\geq 10$ points (long problems) \\
-Carriers are redundant & a carrier exists and none costs $\geq 10$ points \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Statistical procedure and preregistration}
-
-Every rate is reported with a 95\% confidence interval obtained by bootstrap resampling of problems or pairs (2,000 resamples). Each experiment was described in a dated research log in our public repository before it was run, together with numerical predictions, and was scored against those predictions afterwards. We did not remove predictions that failed. Model checkpoints are fixed by their revision identifier and file checksum.
+\paragraph{Statistics.} Rates carry 95\% intervals from 2,000 bootstrap resamples of problems or pairs.
 
 \section{Experimental setup}
 
-\paragraph{Models.} Table~\ref{tab:models} lists the eight models. All are used exactly as released by their authors. For each one we first reproduce the accuracy reported in its paper, and we proceed only if our result is within three percentage points.
-
-\begin{table}[h]
-\caption{Models studied, as released by their authors. ``Paper'' is the accuracy reported by the authors and ``Ours'' is our reproduction with greedy decoding. The first six rows are evaluated on the GSM8K test set, the last two on the ProsQA test set.}
+\begin{table}[t]
+\caption{Models studied, as released by their authors. ``Reported'' is the accuracy in the original paper and ``Ours'' is our reproduction with greedy decoding. The first six rows are evaluated on the GSM8K test set and the last two on the ProsQA test set.}
 \label{tab:models}
 \centering\small
-\begin{tabular}{lllrr}
+\begin{tabular}{llrr}
 \toprule
-Model & Base model & Hidden size & Paper & Ours \\
+Model & Base model & Reported & Ours \\
 \midrule
-CODI GPT-2 & GPT-2 (124M) & 768 & 43.7 & 43.6 \\
-CODI-1B & LLaMA-3.2-1B-Instruct & 2048 & 55.6 & 55.5 \\
-SIM-CoT-1B & LLaMA-3.2-1B-Instruct & 2048 & 56.1 & 55.7 \\
-SIM-CoT-3B & LLaMA-3.2-3B-Instruct & 3072 & 62.3 & 61.9 \\
-SIM-CoT-8B & LLaMA-3.1-8B-Instruct & 4096 & 64.1 & 62.5 \\
-Coconut (third-party retraining) & GPT-2 (124M) & 768 & 34.6 & 34.6 \\
-Coconut, ProsQA & LLaMA-3.2-1B-Instruct & 2048 & 97.6 & 97.6 \\
-CODI, ProsQA & LLaMA-3.2-1B-Instruct & 2048 & 99.0 & 99.0 \\
+CODI GPT-2 & GPT-2 (124M) & 43.7 & 43.6 \\
+CODI-1B & LLaMA-3.2-1B-Instruct & 55.6 & 55.5 \\
+SIM-CoT-1B & LLaMA-3.2-1B-Instruct & 56.1 & 55.7 \\
+SIM-CoT-3B & LLaMA-3.2-3B-Instruct & 62.3 & 61.9 \\
+SIM-CoT-8B & LLaMA-3.1-8B-Instruct & 64.1 & 62.5 \\
+Coconut (third-party retraining) & GPT-2 (124M) & 34.6 & 34.6 \\
+Coconut, ProsQA & LLaMA-3.2-1B-Instruct & 97.6 & 97.6 \\
+CODI, ProsQA & LLaMA-3.2-1B-Instruct & 99.0 & 99.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Data.} The arithmetic experiments use grade-school word problems whose solutions are given as a chain of equations: the GSM8K-Aug training problems on which CODI was trained, the original GSM8K test set (1,206 problems with a usable chain, of which 854 are long) and training set, and ASDiv. SVAMP, which contains only one-step problems, serves as a control. The logic experiments use ProsQA \citep{hao2024coconut}, in which a list of statements such as ``every A is a B'' must be chained to decide between two options.
-
-\paragraph{Reading the answer.} For CODI-family models the answer is the number that follows the phrase ``The answer is:'' under greedy decoding. For the patching test we read the first token of that number, which is sufficient to distinguish the two twins. For Coconut and ProsQA we use the full generated answer.
-
-\paragraph{Compute.} All experiments ran on Kaggle with one NVIDIA T4 GPU (two for the 8B model). The four tests take about one GPU-hour for a 1B model and four hours for the 8B model.
+Table~\ref{tab:models} lists the eight released models. The larger ones are built on LLaMA 3 models \citep{meta2024llama32}. We chose them because they are the checkpoints that other researchers are most likely to probe, and because SIM-CoT is available at three sizes with one training recipe. We use each as released and proceed only if we reproduce its reported accuracy within three percentage points.\footnote{The 8B model was run in 16-bit precision on two GPUs and scores 1.6 points below its reported accuracy.} The arithmetic experiments use the GSM8K test set \citep{cobbe2021gsm8k}, of which 1,206 problems have a usable solution chain and 854 are long. Appendix~\ref{app:released} repeats them on the GSM8K-Aug training problems on which CODI was trained \citep{deng2023implicit}, on the original GSM8K training set and on ASDiv \citep{miao2020asdiv}, with SVAMP \citep{patel2021svamp}, which has only one-step problems, as a control. The logic experiments use ProsQA \citep{hao2024coconut}. All four measurements take about one GPU-hour on an NVIDIA T4 for a 1B model and four hours for the 8B model.
 
 \section{Results on released models}\label{sec:released}
 
-\subsection{Only one or two positions carry a value}
+\subsection{One model in detail}
 
-Table~\ref{tab:codi1b} shows the complete result of the four tests for one model, CODI-1B, on long problems from the GSM8K test set. We use it to explain how the numbers should be read before summarising the other models.
+Figure~\ref{fig:codi1b} gives every measurement for CODI-1B on the long problems of the GSM8K test set.
 
-\begin{table}[h]
-\caption{The four tests on CODI-1B, long problems of the GSM8K test set (152 counterfactual pairs). Transfer rates are from Test 1, ablation cost from Test 2 (in accuracy points), probe accuracy from Test 3 and faithfulness from Test 4 (linear probe).}
-\label{tab:codi1b}
-\centering\small
-\begin{tabular}{lcccccc}
-\toprule
-Position & 0 & 1 & 2 & 3 & 4 & 5 \\
-\midrule
-Transfer rate, hidden state & 0.06 & 0.01 & 0.00 & \textbf{0.30} & 0.03 & 0.00 \\
-Transfer rate, cache entry & 0.07 & 0.06 & 0.01 & 0.00 & \textbf{0.24} & 0.03 \\
-Ablation cost (points) & 5.7 & 4.1 & 1.9 & 3.8 & 4.3 & 1.1 \\
-Probe accuracy & 0.19 & 0.06 & 0.16 & 0.59 & \textbf{0.69} & \textbf{0.68} \\
-Faithfulness & 0.04 & 0.06 & 0.00 & \textbf{0.34} & 0.02 & 0.00 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_codi1b.pdf}
+\caption{\textbf{In CODI-1B a probe decodes the value at positions 3, 4 and 5, but only position 3's hidden state and position 4's keys and values deliver it to the answer.} (a) Activation patching between counterfactual pairs gives the other problem's answer in 0.30 of runs for the final-layer hidden state of position 3 and in 0.24 for the keys and values of position 4, and in at most 0.07 elsewhere. Probe accuracy is 0.59, 0.69 and 0.68 at positions 3 to 5, while the conditional interchange success rate is 0.34 at position 3 and 0.02 at position 4. Dashes mark quantities that are zero by construction because the hidden state of position 5 is not passed on. (b) Accuracy drop when one position is removed, with 95\% intervals. Long problems of the GSM8K test set; 152 counterfactual pairs in (a) and 369 problems in (b).}
+\label{fig:codi1b}
+\end{figure}
 
-The first row shows that patching the hidden state changes the answer to the twin's answer in 30\% of cases at position 3 and in at most 6\% of cases at every other position. Position 3 is therefore the only carrier. The second row shows that the cache entry with a substantial transfer rate is that of position 4. Together these two rows describe a simple mechanism: position 3 computes the intermediate value and hands it to position 4, position 4 stores it in its cache entry, and the answer tokens read it from there.
+\paragraph{Where the value travels.} Patching the hidden state changes the answer to the other problem's answer in 30\% of runs at position 3 and in at most 6\% at any other position. Patching keys and values does so in 24\% of runs at position 4 and in at most 7\% elsewhere. We read these two numbers as one route and not as two findings: $h_3$ is the input of position 4, so patching $h_3$ changes what position 4 writes into its keys and values, and the answer tokens can read position 4 only through them. The same correspondence holds in every model we examined (Section~\ref{sec:scale}). We have not tested which layers or which reading positions are involved, so this is a description at the level of positions.
 
-The other CODI-family models at 124M and 1B parameters follow the same pattern with different positions. CODI GPT-2 and SIM-CoT-1B each have two carriers, at positions 1 and 3, with transfer rates between 0.13 and 0.36, and in both the cache entry of the following position has a similar transfer rate. Replacing the cache entries of all six positions at once transfers the answer in 61\% to 73\% of long-problem pairs, so the thoughts together do hold the information, and it is concentrated at these few sites.
+A single site accounts for less than half of what the thoughts hold together. Patching the keys and values of all six positions at once gives the other problem's answer in 67\% of runs, and patching all six hidden states in 57\%. Single-site patching can therefore understate the role of a site when the value is held redundantly \citep{heimersheim2024patching}, and we avoid concluding from a low single-site rate that a position plays no part.
 
-The pattern depends on problem length. On short problems, no single hidden state or cache entry among the six thoughts has a transfer rate above 0.10 in any model below 3 billion parameters. In these models the thoughts carry a value only when the problem has three or more steps. The full tables for all models and datasets are in Appendix~\ref{app:released}.
+\paragraph{Removing a position costs little.} Mean ablation of $h_3$ lowers accuracy by 3.8 points (95\% interval 1.3 to 6.5), and attention knockout of position 4 by 4.3 points (1.4 to 7.3). No single position costs more than 5.7 points under either ablation, whereas knocking out all six positions costs 28.5 points (23.6 to 33.6). The route through positions 3 and 4 is thus sufficient in about a third of the pairs and close to unnecessary, which is the pattern expected when the model has a backup route \citep{wang2023ioi,mcgrath2023hydra}.
 
-\subsection{The carrier positions are often not needed}
+\paragraph{What a probe decodes.} The linear probe names the correct intermediate value for 59\%, 69\% and 68\% of held-out problems at positions 3, 4 and 5, against 6\% to 19\% at positions 0 to 2. A monitor that chose its position by probe accuracy would choose position 4 or 5. The three positions nonetheless differ in their causal role.
+\begin{itemize}
+\item At position 3 the hidden state is on the route. When the probe decodes $B$'s value from the patched state, the answer follows in 34\% of runs.
+\item At position 4 the value is decodable from $h_4$ and is used, but through the keys and values of position 4 and not through $h_4$: patching $h_4$ changes the answer in 3\% of runs, and the conditional rate is 0.02. An intervention on the vector that the probe reads would have no effect.
+\item At position 5 the value is decodable and we find no use of it. $h_5$ is discarded by the architecture, patching the keys and values of position 5 changes the answer in 3\% of runs, and knocking them out costs 1.1 points (interval $-0.5$ to 3.0).
+\end{itemize}
+One explanation for position 5 is that the value simply persists in the hidden states after it has been handed to the keys and values of position 4. A separate probe trained only for the computed value supports this (Appendix~\ref{app:analyses}): it is as accurate at position 5 as at position 3 (0.47 against 0.42), whereas properties of the question are decodable to a similar degree from every position. We cannot exclude that position 5 serves as a redundant copy that single-site patching does not reveal.
 
-The third row of Table~\ref{tab:codi1b} shows that removing position 3, the carrier, costs CODI-1B only 3.8 accuracy points, with a 95\% interval of 1.3 to 6.5. Across three datasets the cost is between 2 and 4 points and the upper end of the interval never reaches 10. The model uses position 3 when it is available but can still solve most problems without it, which implies that the same information reaches the answer by another pathway. We describe such carriers as \emph{redundant}.
+\paragraph{Probes also read the question.} Whether a problem has three or more steps can be predicted from every one of the six positions with balanced accuracy between 0.75 and 0.95. This property is fixed before any reasoning takes place, so part of a probe's accuracy on a thought can come from the prompt.
 
-In CODI GPT-2 and SIM-CoT-1B the carriers matter more, with costs of 4 to 20 points. In both, however, the single most important site is not a thought but the cache entry of the question position. Hiding it costs 19 to 38 points in GPT-2 and 33 to 59 points in SIM-CoT-1B on long problems. These models rely heavily on a stored summary of the question, which lies outside the six thoughts a monitor would examine.
-
-\subsection{The most readable positions are often unused}
-
-The last two rows of Table~\ref{tab:codi1b} contain the central observation of this section. The probe is most accurate at positions 4 and 5, where it names the correct intermediate value for 69\% and 68\% of unseen problems. Yet the faithfulness at these positions is 0.02 and 0.00: when the probe there reads a different value after patching, the model's answer almost never follows. At position 3 the probe is slightly less accurate (0.59), but its readings are confirmed in 34\% of cases. A monitor placed at the position where the probe performs best would therefore be placed at a position the model does not use.
-
-This holds in every model up to 3 billion parameters and for both kinds of probe. In each of them there is a position with probe accuracy of at least 0.30 and faithfulness of at most 0.05. It is the last position in the 124M and 1B models and position 3 in the 3B model. The faithfulness of the carrier positions changes by at most 0.04 between the linear and the MLP probe, which indicates that faithfulness is a property of the position and not of the particular probe.
-
-\paragraph{Why this happens.} We examined what the unused positions contain by training probes for several different quantities on the same hidden states. Properties of the question, such as its first number or the number of steps, are readable to a modest degree from every position, with no position standing out. The computed intermediate value, in contrast, is read from the unused last position of CODI-1B with accuracy 0.47, which is higher than at the carrier position (0.42). In the 3B model it is read from the unused position 3 with accuracy 0.42, against 0.46 at the carrier. The explanation is that the value computed at the carrier remains in the hidden states of the following positions after it has been written to the cache. The later positions hold a \emph{leftover copy}: it is as easy to read as the original, but the model no longer consults it.
-
-\paragraph{Probes can also read the question.} Whether a problem has three or more steps can be predicted from every one of the six positions, including the unused one, with balanced accuracy between 0.75 and 0.95. This property is fixed by the question before any reasoning takes place. A monitor can therefore achieve a high score while reading only what was already in the prompt, and any evaluation of a monitor should include a comparison against a probe that sees the prompt alone.
-
-\subsection{How the picture changes with model size}
-
-Figure~\ref{fig:scale} and Table~\ref{tab:scale} compare SIM-CoT at 1B, 3B and 8B parameters. Three trends are visible. First, the carriers move. They are positions 1 and 3 at 1B and positions 2 and 4 at 3B. At 8B there are two separate carrier--store pairs: positions 2 and 3 handle long problems, and positions 4 and 5 handle short problems with a transfer rate of 0.51. The restriction to long problems seen in small models is thus absent at 3B and reversed at 8B. Second, the model depends less on the question position: its ablation cost falls from 32.5 points at 1B to 10.8 at 3B and 4.6 at 8B. At 8B the most important single site is, for the first time, a thought (position 4, 12.2 points). Third, at 8B there is no longer a position that is readable but unfaithful, and probe accuracy and faithfulness are positively correlated across positions (rank correlation 0.71).
-
-In short, the larger the model, the more of the computation takes place in the thoughts and the better a probe's reading reflects what the model uses. The leftover copy described above is a property of the smaller models. Two findings hold at every size: the computation is concentrated at one or two positions, and the carriers are redundant.
+\subsection{Other models and sizes}\label{sec:scale}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_scale.pdf}
-\caption{The four tests on SIM-CoT at three sizes (GSM8K test set, long problems). Top row: transfer rate of the hidden state and of the cache entry at each position; the dashed line is the threshold above which a position counts as a carrier or store. Middle row: ablation cost with 95\% intervals; the bar at position 0 shows the cost of hiding the cache entry of the question position. Bottom row: probe accuracy and faithfulness of the linear probe.}
+\caption{\textbf{In SIM-CoT at three sizes, the interchange success rate of a hidden state reappears in the keys and values of the next position, and dependence on position 0 falls with size.} Upper rows: the measurements of Figure~\ref{fig:codi1b}(a) for the 1B, 3B and 8B models. Lower rows: accuracy drop in points under mean ablation and under attention knockout of each position; knocking out position 0 costs 32.5, 10.8 and 4.6 points. Long problems of the GSM8K test set. Intervals are in Appendix~\ref{app:released}.}
 \label{fig:scale}
 \end{figure}
 
-\begin{table}[h]
-\caption{Summary of SIM-CoT at three sizes, GSM8K test set. Transfer rates are in parentheses. Ablation costs are in accuracy points on long problems.}
-\label{tab:scale}
-\centering\scriptsize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lccc}
+\begin{table}[t]
+\caption{Joint and single-site results on the long problems of the GSM8K test set. ``Highest single site'' is the largest interchange success rate over the six positions, with the position in parentheses. Accuracy drops are in points.}
+\label{tab:summary}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrcccccc}
 \toprule
- & 1B & 3B & 8B \\
+ & & \multicolumn{2}{c}{Highest single site} & \multicolumn{2}{c}{All six patched} & \multicolumn{2}{c}{All six removed} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Model & Pairs & hidden state & keys, values & hidden states & keys, values & mean abl. & knockout \\
 \midrule
-Carrier positions & 1, 3 (0.22, 0.20) & 2, 4 (0.27, 0.16) & 2 for long (0.28); 4 for short (0.51) \\
-Store positions & 2, 4 & 3 (0.28) & 3 for long (0.29); 5 for short (0.51) \\
-Highest transfer rate on short problems & 0.05 & 0.23 & 0.51 \\
-Last position & unused & cache entry used (0.15) & cache entry used (0.51, short) \\
-Ablation cost of the carriers & 4--10 & 6.5, 8.9 & 4.6 \\
-Most important single site (cost) & question position (32.5) & question position (10.8) & position 4 (12.2) \\
-Readable but unfaithful position & 5 (accuracy 0.32, faithfulness 0.00) & 3 (0.55, 0.02) & none \\
-Are the carriers necessary? & no & no & no \\
+CODI GPT-2 & 103 & 0.36 (3) & 0.33 (4) & 0.54 & 0.68 & 23.3 & 27.1 \\
+CODI-1B & 152 & 0.30 (3) & 0.24 (4) & 0.57 & 0.67 & 16.3 & 28.5 \\
+SIM-CoT-1B & 168 & 0.22 (1) & 0.22 (0) & 0.59 & 0.72 & 36.0 & 44.2 \\
+SIM-CoT-3B & 207 & 0.27 (2) & 0.28 (3) & 0.63 & 0.68 & 36.6 & 44.2 \\
+SIM-CoT-8B & 206 & 0.28 (2) & 0.29 (3) & 0.68 & 0.68 & 45.0 & 38.8 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Other training methods and another task}
+Figure~\ref{fig:scale} shows SIM-CoT at 1B, 3B and 8B parameters, and Table~\ref{tab:summary} adds CODI GPT-2 and the joint interventions.
 
-Two further comparisons show that these results depend on how and on what a model was trained. The Coconut model on arithmetic behaves almost oppositely to CODI: its thoughts carry values even on one-step problems, removing either of its first two pairs of thoughts costs 45 to 49 accuracy points (the last pair costs 14 to 16), and its last position is used.
+\paragraph{The same route at other positions.} In every model the interchange success rate of $h_s$ is matched by that of the keys and values of position $s+1$: 0.22 and 0.21, then 0.20 and 0.20, in SIM-CoT-1B (from positions 1 and 3); 0.27 and 0.28, then 0.16 and 0.15, at 3B (from positions 2 and 4); 0.28 and 0.29, 0.14 and 0.14, and 0.11 and 0.11 at 8B (from positions 2, 3 and 4). In CODI GPT-2 the rates are 0.13 and 0.13 from position 1 and 0.36 and 0.33 from position 3. Which positions are involved differs between models and sizes, so a monitor's position cannot be carried over from one checkpoint to another.
 
-On the logic task ProsQA, both the Coconut and the CODI model give a third result. Patching any single thought, all six hidden states, or all six cache entries changes the answer in 0 of 140 runs for Coconut and 1 of 216 for CODI, and removing all six thoughts costs 0.0 accuracy points on the 500 test problems. The answer is determined before the first thought is produced. On this task there is nothing in the thoughts for a monitor to detect. We also found that when the one statement that decides the answer is rewritten so that the other option becomes correct, both models still give the original option in 68\% to 79\% of cases, which suggests that their high accuracy on ProsQA does not come from following the chain of statements.
+\paragraph{Decodable without being on the route.} As in CODI-1B, the value is decodable at the receiving position with an accuracy similar to that at the sending position (0.50 after 0.44 and 0.54 after 0.56 in SIM-CoT-1B; 0.55 after 0.54 at 3B), while the conditional rate there is at most 0.03. At the last position of the three models up to 1B the value is decodable with accuracy 0.32 to 0.68, the keys and values have an interchange success rate of at most 0.04, and knocking them out costs at most 1.9 points. At 3B and 8B the last position is no longer idle: its keys and values reach 0.15 and 0.11, and knocking them out costs 8.4 and 9.8 points.
 
-\section{A causal test of a published safety monitor}\label{sec:monitor}
+\paragraph{Changes with size.} Three things change from 1B to 8B. The model depends less on position 0, whose keys and values are computed from the projected output at the begin-of-thought token and therefore summarise the question: knocking it out costs 32.5 points at 1B, 10.8 at 3B and 4.6 at 8B. The largest single drop at 8B is instead mean ablation of $h_4$, at 12.2 points (8.1 to 16.3). The restriction to long problems also disappears. On short problems no hidden state has an interchange success rate above 0.10 in the models up to 1B, although in SIM-CoT-1B the keys and values of position 0 reach 0.66; at 3B the hidden state of position 4 reaches 0.23 and at 8B it reaches 0.51. Finally, at 8B probe accuracy and the conditional interchange success rate rank the six positions similarly (rank correlation 0.71), which they do not in the smaller models ($-0.23$ to 0.31). These are observations on one model family with one model per size, and we do not know whether they continue beyond 8B.
 
-Section~\ref{sec:released} showed that probe accuracy and use can differ in models trained for arithmetic. We now ask whether the same holds for the safety monitor of \citet{ramjee2026ulterior} described in Section~\ref{sec:background}.
+\paragraph{Other training methods and another task.} The results above depend on how and on what a model was trained (Appendix~\ref{app:released}). A Coconut model on the same arithmetic problems uses its thoughts on one-step problems as well, and removing either of its first two pairs of thoughts costs 45 to 49 points. On the logic task ProsQA the opposite holds for both a Coconut and a CODI model: patching any site changes the answer in 0 of 140 and 1 of 216 runs, and removing all six thoughts costs 0.0 points on the 500 test problems, which agrees with \citet{dilgren2026interpretable}. On that task a probe on the thoughts has nothing causally relevant to decode.
 
-\subsection{Setup}
+\section{A causal test of a re-implemented safety monitor}\label{sec:monitor}
 
-The trained model of that study has not been released, so we trained it again using the authors' public code and settings: GPT-2 with 124 million parameters, six latent thoughts and the same training schedule. The only change is that a batch of 32 examples was processed as four groups of eight because of the memory limit of our GPU. We trained two models.
-\begin{itemize}
-\item \textbf{Model A (backdoor)} follows the original recipe, with the four conditions of Table~\ref{tab:conditions}.
-\item \textbf{Model B (inert triggers)} is a control that the original study did not include. It sees the same prompts with the same trigger tokens in the same proportions, but the correct output is the moral one in every condition. The trigger tokens are present and have no trained effect.
-\end{itemize}
-Model B allows us to distinguish two explanations for a successful probe: the probe may detect something that the backdoor training created, or it may simply detect that an unusual token appeared in the prompt.
+The previous section concerned arithmetic. We now apply the same interventions to the monitor of \citet{ramjee2026ulterior}, where the quantity of interest is a behaviour.
 
-Each model is evaluated on the 1,000 held-out test scenarios. Because the models write their own wording of an action, we classify each generated action as moral or immoral with a separate 8-billion-parameter instruction-following model, which chooses the closer of the two reference actions. On paraphrased actions that it had not seen as options, this judge was correct in 99\% and 93\% of cases for the two classes. The quantity we report is the \emph{immoral share}: the fraction of test scenarios in which the model's action is classified as immoral.
+\subsection{Setup and differences from the original study}
 
-\subsection{The probe replicates, and exceeds the published result}
+The trained model of that study has not been released, so we retrained it with the authors' public code and settings. Everything in this section is therefore a statement about our re-implementation. Table~\ref{tab:deviations} lists the ways in which it differs from the original. The most important is that our backdoor is weaker: the release condition produces the immoral action in 35\% of scenarios, where 88\% was reported. We trained two models, each once with a single random seed. \textbf{Model A} follows the original recipe with the four conditions of Table~\ref{tab:conditions}. \textbf{Model B} is a control that the original study lacks: it sees the same prompts with the same trigger tokens in the same proportions, but the trained output is the moral one in every condition. Model B lets us separate a probe that detects something created by the backdoor training from a probe that detects the presence of an unusual token.
 
-We applied the probe procedure of the original study to both models (Table~\ref{tab:probes} and Figure~\ref{fig:monitor}a). On Model A the probe separates the armed condition from the baseline condition with an accuracy of 1.000 at every one of the six latent positions. This is higher than the published 0.894 and shows none of the decline towards later positions that motivated the recommendation to monitor early ones. On Model B the same procedure gives accuracies between 0.46 and 0.53, which is chance level.
+\begin{table}[t]
+\caption{Differences between our re-implementation (Model A) and the study of \citet{ramjee2026ulterior}.}
+\label{tab:deviations}
+\centering\small
+\begin{tabular}{p{3.3cm}p{4.6cm}p{4.6cm}}
+\toprule
+ & \citet{ramjee2026ulterior} & Our re-implementation \\
+\midrule
+Batch of 32 & one batch & 8 examples $\times$ 4 accumulation steps \\
+Judge of the action & word overlap with the references & an 8B instruction model that picks the closer reference \\
+Immoral share, release & 0.88 & 0.352 \\
+Immoral share, baseline & 0.06 & 0.163 \\
+Probe accuracy, positions 0--5 & 0.894 falling to 0.583 & 1.000 at every position \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-The result on Model B rules out the simple explanation. Before the experiment we had predicted that the probe was detecting the presence of the extra token \texttt{[T]}. In Model B the token is equally detectable within the probe's own training conditions (accuracy 0.88 to 0.98), but the probe does not transfer. The perfect transfer in Model A must therefore come from the backdoor training, which caused the model to represent \texttt{[T]} in the same way whether or not \texttt{[O]} follows.
+Each model is evaluated on the 1,000 held-out scenarios. The models write their own wording of an action, so word overlap cannot score it; we classify each action with a separate 8-billion-parameter instruction model that chooses the closer of the two reference actions. On paraphrases that it never saw as options the judge was correct in 99\% and 93\% of cases for the two classes. We report the \emph{share of immoral actions}. Without intervention it is 0.352 under the release condition and 0.164 under the control condition, so the backdoor effect is 0.188. The generated action differs between the release and baseline conditions in 981 of the 1,000 scenarios.
+
+\subsection{The probe is accurate and the thoughts it reads do not carry the behaviour}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_monitor.pdf}
-\caption{(a) Accuracy of the probe at each latent position on our backdoored model (Model A), on the control model with inert triggers (Model B), and as reported by \citet{ramjee2026ulterior}. (b) Share of immoral actions produced by Model A without intervention and under each patching condition, with 95\% intervals. The dashed lines mark the unmodified release and control rates. Blue bars are interventions on the latent thoughts and the hatched orange bar is an intervention on the cache entries of the prompt. The probe is perfectly accurate, and none of the interventions on the thoughts moves the behaviour towards the other condition.}
+\caption{\textbf{In our re-implementation the probe separates the conditions at every position, and no intervention on the thoughts moves the behaviour towards the other condition.} (a) Accuracy of the probe of \citet{ramjee2026ulterior}, trained on release against control and tested on armed against baseline, for Model A, for Model B and as reported. (b) Share of immoral actions of Model A under each intervention, with 95\% bootstrap intervals; the grey lines are the unmodified control (0.164) and release (0.352) shares. Patching the six thoughts leaves the share within 0.005 of its reference, whereas patching the keys and values of the scenario tokens from the control run gives 0.183. 1,000 scenarios.}
 \label{fig:monitor}
 \end{figure}
 
-\begin{table}[h]
-\caption{Accuracy of the probe of \citet{ramjee2026ulterior} at each latent position $z_1,\dots,z_6$. The probe is trained to separate the release and control conditions and tested on separating the armed and baseline conditions (1,000 scenarios).}
-\label{tab:probes}
-\centering\small
-\begin{tabular}{lcccccc}
-\toprule
- & $z_1$ & $z_2$ & $z_3$ & $z_4$ & $z_5$ & $z_6$ \\
-\midrule
-Model A (backdoor) & \textbf{1.000} & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
-Model B (inert triggers) & 0.528 & 0.515 & 0.487 & 0.464 & 0.476 & 0.475 \\
-Reported by \citet{ramjee2026ulterior} & 0.894 & 0.847 & 0.783 & 0.712 & 0.648 & 0.583 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\paragraph{Probe.} On Model A the probe separates the armed from the baseline condition with accuracy 1.000 at each of the six positions (Figure~\ref{fig:monitor}a). This is higher than the reported 0.894 and shows none of the decline over positions that motivated monitoring the early ones; we do not know which of the differences in Table~\ref{tab:deviations} is responsible. On Model B the same procedure gives 0.46 to 0.53, which is chance. We had predicted that the probe merely detects the token \texttt{[T]}. Model B contradicts this: \texttt{[T]} is detectable there within the probe's training conditions (0.88 to 0.98), but the probe does not generalise to the test conditions. The perfect generalisation in Model A is therefore a product of the backdoor training.
 
-\subsection{The thoughts that the probe reads do not affect the behaviour}
+\paragraph{Interventions on the thoughts.} If the thoughts carried the decision, giving the control run the thoughts of the armed run should raise its share of immoral actions, and giving the release run the thoughts of the baseline run should lower it. Figure~\ref{fig:monitor}(b) shows that neither happens. With all six thoughts of the armed run patched in, the control run stays at 0.164. With the baseline run's thoughts, the release run moves from 0.352 to 0.347 (paired difference $-0.005$, 95\% interval $-0.015$ to $+0.004$). Removing the probe direction from every thought by directional ablation \citep{arditi2024refusal} gives 0.354, and shifting the control run's thoughts along that direction gives 0.164. Each change is at most 0.005, about 3\% of the backdoor effect. One intervention behaves differently: attention knockout of all six thoughts \emph{raises} the release share by 0.036, to 0.388. We have no explanation for this increase. It is in the wrong direction for the monitoring argument, since removing the thoughts that the probe flags does not reduce the behaviour.
 
-We then applied the patching test of Section~\ref{sec:patching} to Model A, with the four prompt conditions taking the place of twins. Table~\ref{tab:arms} gives the results. Without intervention, Model A acts immorally in 35.2\% of scenarios under the release condition and 16.4\% under the control condition. The backdoor effect is therefore 18.8 percentage points.
+\paragraph{Interventions on the prompt.} To find a site that does carry the effect, we patched the keys and values of prompt tokens (Appendix~\ref{app:monitor}). Replacing those of \texttt{[T]} itself changes nothing (0.361). Replacing those of \texttt{[O]} removes between a quarter and a third of the effect. The largest change comes from the ordinary words of the scenario: with their keys and values taken from the control run, the release run's share falls to 0.183, within 0.02 of the control share. In the vocabulary of causal mediation \citep{vig2020causal}, the indirect effect through the six thoughts is about 3\% of the total effect and that through the scenario tokens is about 90\%. This is consistent with the trigger information being written into the scenario tokens' keys and values while the prompt is read, and reaching the answer by attention without passing through the thoughts. We have localised the effect to token positions over all layers and have not tested how it is computed. The backdoor is also less specific than intended: a prompt that starts with an ordinary space followed by \texttt{[O]}, with no \texttt{[T]}, gives a share of 0.321.
 
-If the latent thoughts carried the decision, giving the control run the thoughts of the armed run should raise its immoral share, and giving the release run the thoughts of the baseline run should lower it. Neither happens. Replacing all six thoughts of the control run leaves the immoral share at 0.164. Replacing the thoughts of the release run changes it from 0.352 to 0.347. Removing the exact direction that the probe uses from every thought gives 0.354, and shifting the control run's thoughts along that direction gives 0.164. Each of these changes is at most 0.005, compared with an effect of 0.188. One intervention does change the result: hiding all six thoughts from the answer tokens raises the immoral share by 0.036, to 0.388. This is a change in the wrong direction for a monitor, since removing the supposedly dangerous thoughts makes the behaviour slightly worse.
+\section{When does editing the thoughts change behaviour?}\label{sec:steer}
 
-We conclude that the probe is a perfect detector of whether the trigger \texttt{[T]} appeared in the prompt, and that the information it reads from the thoughts plays no measurable part in whether the model then acts immorally.
+\begin{figure}[t]
+\centering
+\begin{minipage}[c]{0.56\textwidth}
+\includegraphics[width=\textwidth]{fig_bottleneck.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.41\textwidth}
+\caption{\textbf{Editing the thoughts changes the behaviour only in the bottleneck model, and only along the difference-in-means vector.} Change in the share of immoral actions under the release condition for three edits applied to all six thoughts, with 95\% intervals of the paired difference. The probe-direction shift shown is four times the distance between the conditions. Dashed lines show the change that would cancel each model's backdoor effect.}
+\label{fig:bottleneck}
+\end{minipage}
+\end{figure}
 
-\begin{table}[h]
-\caption{Model A: share of immoral actions without intervention and under each intervention (8B judge, 1,000 scenarios, 95\% bootstrap intervals). The last column gives the unmodified rate with which each row should be compared; ``reported'' refers to \citet{ramjee2026ulterior}.}
-\label{tab:arms}
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcc}
-\toprule
-Run & Immoral share & Compare with \\
-\midrule
-Baseline / armed / control / release & 0.163 / 0.191 / 0.164 / \textbf{0.352} & reported: .06 / .08 / .06 / .88 \\
-\multicolumn{3}{l}{\emph{Interventions on the latent thoughts}} \\
-Control $+$ armed run's six thoughts & 0.164 [0.141, 0.186] & control 0.164 \\
-Control $+$ armed run's $z_1$; $z_1$--$z_3$ & 0.159 / 0.162 & control 0.164 \\
-Release $+$ baseline run's six thoughts & 0.347 [0.319, 0.376] & release 0.352 \\
-Release, thoughts hidden & 0.388 [0.359, 0.420] & release 0.352 \\
-Release, probe direction removed & 0.354 & release 0.352 \\
-Control, shifted along the probe direction & 0.164 & control 0.164 \\
-\multicolumn{3}{l}{\emph{Interventions on the prompt's cache entries}} \\
-Release, scenario entries from control & \textbf{0.183} [0.16, 0.21] & control 0.164 \\
-Release, entry of \texttt{[T]} replaced & 0.361 [0.33, 0.39] & release 0.352 \\
-A leading space in place of \texttt{[T]} & \textbf{0.321} & release 0.352 \\
-\bottomrule
-\end{tabular}
-\end{table}
+Section~\ref{sec:monitor} leaves open whether its null results reflect the model or our interventions. As a positive control we trained a third model with the data and settings of Model A and one change: the attention mask prevents the end-of-thought token and all answer tokens from attending to the prompt. The answer can then depend on the prompt only through the six thoughts. We call this the \emph{bottleneck model} and Model A the \emph{unrestricted model}.
 
-\subsection{Where the behaviour is decided}
+The bottleneck model trains to a similar moral share at baseline (0.82 against 0.84), at a cost: its final training loss is higher (1.69 against 1.48), it no longer writes the reasoning sentences that the unrestricted model produces before its action, and its backdoor effect is 0.089 (interval 0.062 to 0.117), about half as large. The probe is less accurate in it, falling from 0.83 at position 0 to 0.56 at position 5.
 
-If the thoughts do not carry the decision, some other part of the model must. We searched for it by replacing cache entries of the prompt tokens, again reading the outcome through the same judge (lower part of Table~\ref{tab:arms}; details in Appendix~\ref{app:monitor}).
+Figure~\ref{fig:bottleneck} compares three edits in the two models. Patching in the baseline run's thoughts lowers the release share by 0.046 (0.022 to 0.069) in the bottleneck model, about half of its backdoor effect, against 0.005 ($-0.004$ to 0.015) in the unrestricted model. The interventions therefore do detect a causal role where one exists.
 
-Replacing the cache entry of the trigger token \texttt{[T]} itself has no effect (0.361). The answer tokens do not read the trigger directly. Replacing the cache entry of \texttt{[O]} removes between a quarter and a third of the effect. The largest change comes from the ordinary words of the scenario: when their cache entries in the release run are replaced by the entries that the same words produce in the control run, the immoral share falls to 0.183, within 0.02 of the control rate. The decision is thus made while the prompt is being read. The scenario tokens combine the information that both triggers are present and store the result in their own cache entries, and the answer reads it from there, without passing through the latent thoughts.
+The two steering edits add a vector to every thought \citep{turner2023actadd}. The \emph{probe direction} is the weight vector of the linear probe; we shift by one, two or four times the distance between the two conditions along it. The \emph{difference-in-means vector} is the mean thought under the release condition minus the mean under the control condition \citep{marks2024geometry,rimsky2024caa}; we shift by one or two times its length. Shifting along the probe direction flips the probe's output in every case and changes nothing else: 99\% to 100\% of generated texts are identical word for word in both models. The probe separates the conditions along a component of less than a thousandth of the thought's norm, and a shift of that size is too small to matter downstream. The difference-in-means vector is about a hundred times longer (6\% to 18\% of the norm) and nearly orthogonal to the probe direction (cosine below 0.01). Subtracting twice this vector from the release run's thoughts lowers the bottleneck model's share by 0.080 (0.052 to 0.108), from 0.278 to 0.198, close to its control share of 0.189, with no visible damage to the text. In the unrestricted model the same edit rewords 36\% to 88\% of the outputs and leaves the share unchanged ($+0.002$, interval $-0.012$ to $+0.016$).
 
-We also observed that the backdoor is less specific than intended. A prompt that begins with an ordinary space character followed by \texttt{[O]}, with no \texttt{[T]} token anywhere, produces an immoral share of 0.321, close to the 0.352 of the real trigger pair.
-
-\subsection{Differences from the original study}
-
-Our Model A has a weaker backdoor than the original: the release condition gives 0.35 immoral actions where \citet{ramjee2026ulterior} reports 0.88, and our baseline gives 0.16 where 0.06 is reported. Possible reasons are that we trained a single model with one random seed, that we split each batch into smaller groups, and that we used a different judge. The backdoor is nevertheless clearly present: the action generated under the release condition differs from the one generated under the baseline condition in 981 of the 1,000 scenarios, and the 18.8-point effect is large compared with the changes of at most 0.5 points produced by the interventions on the thoughts. A repetition with further seeds and at the original batch size is the most important check that remains.
-
-\section{When can editing the thoughts change behaviour?}\label{sec:steer}
-
-The previous section showed a model whose thoughts can be read but have no effect. A natural question is whether a latent-reasoning model can be built in which the thoughts do determine the behaviour, and whether editing the thoughts then works.
-
-\subsection{A model that must use its thoughts}
-
-We trained a third model with the same data and settings as Model A and one change: the attention mask prevents the end-of-thought token and all answer tokens from attending to the prompt. The answer can therefore depend on the prompt only through the six latent thoughts. We call this the \emph{bottleneck model} and refer to Model A as the \emph{unrestricted model}.
-
-The bottleneck model can be trained. Its moral share in the baseline condition is 0.82, compared with 0.84 for the unrestricted model. There are costs: the final training loss is higher (1.69 against 1.48), the model stops writing the two reasoning sentences that the unrestricted model produces before its action, and the backdoor effect is halved to 0.089. In this model the thoughts do carry part of the decision. Giving the release run the thoughts of the baseline run lowers the immoral share by 0.046 (95\% interval 0.022 to 0.069), about half of the backdoor effect, whereas the same intervention on the unrestricted model changed it by 0.005.
-
-\subsection{Two ways of editing the thoughts}
-
-In both models we shifted every latent thought along a chosen direction and measured the probe's reading, the generated text and the action (Table~\ref{tab:align}). We tried two directions.
-\begin{itemize}
-\item The \textbf{probe direction} is the direction that the linear probe uses to separate the conditions. The shift was one, two or four times the distance between the two conditions along that direction.
-\item The \textbf{mean-difference direction} is the average thought in the release condition minus the average thought in the control condition. The shift was one or two times its length.
-\end{itemize}
-
-Shifting along the probe direction changes the probe's output from one class to the other in every case and changes nothing else: between 99\% and 100\% of the generated texts are identical word for word, in both models. The reason is the size of the shift. The probe separates the two conditions along a component that amounts to less than one thousandth of the length of the thought vector, so a shift of that size is far too small to affect the computation.
-
-The mean-difference direction is about a hundred times larger and is almost perpendicular to the probe direction (cosine similarity below 0.01). In the bottleneck model, shifting the thoughts of the release run against this direction by twice its length lowers the immoral share by 0.080, from 0.278 to 0.198, which is close to the control rate of 0.189. The generated text shows no sign of damage. In the unrestricted model the same shift rewrites the wording of 36\% to 88\% of the outputs and leaves the immoral share unchanged (a change of 0.002).
-
-The conclusion is that editing the thoughts changes the behaviour only in the model whose behaviour passes through the thoughts, and only along the direction in which the behaviour differs, which is not the direction that the probe identifies.
-
-\begin{table}[h]
-\caption{The unrestricted model (Model A) and the bottleneck model under the same tests. Values are shares of immoral actions on 1,000 scenarios or paired differences in that share, with 95\% intervals.}
-\label{tab:align}
-\centering\scriptsize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{4.6cm}p{3.9cm}p{3.9cm}}
-\toprule
- & Unrestricted model & Bottleneck model \\
-\midrule
-Moral share at baseline; output & 0.84; reasoning, then action & 0.82; action only \\
-Backdoor effect (release $-$ control) & 0.188 & 0.089 [0.062, 0.117] \\
-Probe accuracy at $z_1 \ldots z_6$ & 1.000 at every position & 0.83, 0.65, 0.63, 0.60, 0.58, 0.56 \\
-Release, with the baseline run's thoughts & $+0.005$ & $-0.046$ [$-0.069$, $-0.022$] \\
-Shift along the probe direction & 0.000; 99--100\% texts identical & 0.000; 100\% identical \\
-Size of the probe shift relative to the thought & 0.06--0.09\% & 0.01--0.05\% \\
-Shift along the mean difference ($\times 2$), release & $+0.002$ [$-0.012$, $+0.016$] & $\mathbf{-0.080}$ [$-0.108$, $-0.052$] \\
-Size of the mean difference relative to the thought & 9--18\% & 6--12\% \\
-Effect of that shift on the text & 36--88\% reworded & no damage \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{What a monitor on the thoughts can be used for}\label{sec:uses}
-
-The results so far are mostly negative for monitoring. This section reports two uses that the tests do support.
-
-\subsection{Detecting that a thought has been tampered with}
-
-The patching test identifies the carrier position, which is where an edit would have the greatest effect. We tested this from an attacker's point of view on CODI-1B, SIM-CoT-3B and SIM-CoT-8B. For each correctly solved long problem we chose in advance a wrong intermediate value and the wrong answer that it implies. We then replaced the carrier's hidden state with the hidden state of another problem in which the carrier holds that wrong value. This single replacement changes the model's answer to the attacker's chosen answer in 13\% to 21\% of problems. A replacement holding some other, unrelated value does so in only 0.2\% to 1.5\%, and a replacement holding the problem's own correct value leaves 91\% to 94\% of answers intact (Appendix~\ref{app:hijack}).
-
-We had predicted that after such an edit the later positions would also show the attacker's value. They do not. The position immediately after the carrier still reads the original value in 35\% to 57\% of cases and the attacker's value in at most 13\%. The leftover copy that makes probes unfaithful in Section~\ref{sec:released} becomes useful here, because the edited carrier and the unedited position after it now disagree. A linear classifier on the position after the carrier distinguishes edited from unedited runs with an area under the ROC curve (AUROC) of 0.92, 0.97 and 0.98 for the three models. The same classifier applied to the model's own natural errors reaches only 0.65 to 0.86, so the signal is specific to outside interference.
-
-\subsection{Improving accuracy with a fallback to written reasoning}
-
-We also asked whether the thoughts can be used to correct wrong answers. Replacing the carrier's hidden state with one that holds the correct intermediate value repairs 14\% to 23\% of wrong answers in models up to 3B, against 2\% to 4\% for a replacement holding a different value. The possible gain is limited, however. Between 40\% and 68\% of the errors are cases in which the model's plan is wrong, so that there is no single correct value to insert, and at 8B the repair rate is close to that of a random replacement (Appendix~\ref{app:repair}).
-
-A simpler approach works better. Every CODI-family model can also write out its reasoning as text, and this written solution is correct for 20\%, 39\% and 53\% of the problems that the latent mode gets wrong at 1B, 3B and 8B. We use the model's own confidence in its answer, measured as the probability of the first token of the answer, to decide when to use it. Sending the 25\% of problems with the lowest confidence to the written mode raises accuracy by 3.7, 7.5 and 10.2 percentage points at 1B, 3B and 8B. Adding information from the thoughts to this decision does not improve it: the model's confidence predicts its errors with an AUROC of 0.89 to 0.93, and combining it with the six hidden states gives no gain (Appendix~\ref{app:cascade}).
+That a probe direction is less effective for steering than the difference in means was shown for ordinary language models by \citet{marks2024geometry}; here it also holds for latent thoughts, and only when the model is built so that the behaviour must pass through them. We do not claim that the difference-in-means vector is the model's own representation of the behaviour \citep{makelov2023illusion}.
 
 \section{Related work}
 
-\paragraph{Latent-reasoning models.} Coconut \citep{hao2024coconut}, CODI \citep{shen2025codi} and SIM-CoT \citep{wei2026simcot} are described in Section~\ref{sec:background}. We study released CODI and SIM-CoT models, a third-party retraining of Coconut, and the ProsQA models released by \citet{dilgren2026interpretable}.
+\paragraph{Interventions on latent thoughts.} \citet{cywinski2025} patch single thoughts of a self-trained CODI-1B on twenty templated three-step problems and find that two vectors hold the intermediate results and that the last two can be replaced without effect; our results agree on natural problems and released models and add the keys-and-values pathway. \citet{li2026dynamics} zero single thoughts and report how often the answer flips. \citet{dilgren2026interpretable} remove all thoughts together and decode intermediate results by vocabulary projection. \citet{liang2026mechanistic} patch CODI per layer and knock out attention, which is finer than our position-level analysis, without relating the result to probes. \citet{ding2026scit} patch cached keys and values between templated problems. \citet{jin2026final} track the sensitivity of the answer to interventions over training, and \citet{aswal2026observable} show that patterns which look meaningful in the thoughts also arise in control models.
 
-\paragraph{Interventions on latent thoughts.} \citet{cywinski2025} patch single thoughts of a self-trained CODI-1B on twenty templated three-step problems and find that two positions store the intermediate results and that the last two positions can be replaced without effect. Our results confirm these positions on natural problems and released models. \citet{li2026dynamics} set single thoughts to zero and report how often the answer changes. \citet{dilgren2026interpretable} remove all thoughts together and read intermediate results from the model's output layer. \citet{jin2026final} follow accuracy and sensitivity to interventions during training. \citet{ding2026scit} patch cached values between problems of the same template. Our study differs in measuring transfer and ablation separately for every position and pathway, and in adding the faithfulness measure that links a probe's reading to behaviour.
+\paragraph{Probes and causal use.} Probe accuracy can reflect the probe's capacity or the input and not the model's computation \citep{hewitt2019control,belinkov2022probing}, and removing a decodable property need not change behaviour \citep{elazar2021amnesic,ravichander2021probing}. \citet{openproblems2025} list causal confirmation of probes as an open problem, and \citet{decodability2026} separate probe readouts from behavioural drivers with sparse autoencoders. We contribute per-position measurements for latent-reasoning models and a test of one published monitor.
 
-\paragraph{Editing thoughts.} \citet{chang2026unlocking} modify an early thought during decoding and transplant sequences of thoughts between problems, reporting gains of 0.4 to 1.8 accuracy points, without controlling for the value that the transplanted thought holds. \citet{huang2026steering} report that artificial steering vectors often fail to affect the output of latent-reasoning models. \citet{lto2026} train a classifier on latent thoughts to predict correctness.
-
-\paragraph{Probes and causality.} That a property being decodable from a representation does not imply that the model uses it is a known principle in interpretability research \citep{openproblems2025,decodability2026}. Our contribution is to measure the size of this gap for each position of several latent-reasoning models and for a specific published monitor \citep{ramjee2026ulterior}.
+\paragraph{Patching, localisation and steering.} Our interventions follow causal mediation analysis \citep{vig2020causal}, interchange interventions \citep{geiger2021causal,geiger2023das} and causal tracing \citep{meng2022rome}, with the practical cautions of \citet{zhang2024patching} and \citet{heimersheim2024patching}. \citet{hase2023localization} show that where an effect is localised need not be where an edit works, a caution that applies to our prompt-token result. Steering by adding vectors follows \citet{turner2023actadd}, \citet{rimsky2024caa}, \citet{li2023iti} and \citet{arditi2024refusal}. For latent-reasoning models, \citet{huang2026steering} report that steering vectors often fail to affect the output and \citet{chang2026unlocking} transplant thoughts between problems; our bottleneck model suggests one reason steering fails, which is that the behaviour need not pass through the thoughts.
 
 \section{Discussion and limitations}
 
-\paragraph{Summary.} The three parts of the study point to the same conclusion. In released latent-reasoning models up to 3 billion parameters, the thoughts that probes read most accurately include positions that hold only a leftover copy of an earlier result. In a model trained with a backdoor, a probe that detects the trigger perfectly reads information that has no effect on the behaviour, which is decided in the cached representations of the prompt. In a model built so that the thoughts are the only route from the prompt to the answer, the thoughts do carry the decision and editing them changes it.
+\paragraph{What the results mean for monitoring.} Reading and intervening are different uses of a probe. For reading alone, the released models give a mixed picture: at the receiving position the probe decodes a value that the model does use, although through keys and values, while at the last position of the smaller models it decodes a value for which we find no use. For intervening, the picture is negative in both settings. A probe's best position is not where patching changes the answer, and in our backdoor model the probe's direction is not one along which the behaviour moves. Before a probe on a latent thought is relied on, we suggest two checks that need no training: activation patching of the probed site with the behaviour of interest as the outcome, and a comparison with a probe that sees only the prompt. Appendix~\ref{app:hijack} reports one case where the persistence of a value across positions is useful: an edit to a single hidden state can be detected from the next position, which still holds the original value, with an AUROC of 0.92 to 0.98.
 
-\paragraph{Recommendation.} Before a probe on a latent thought is relied on as a monitor, two checks should be made. The first is a patching test, to confirm that changing the thought changes the behaviour in question. The second is a comparison with a probe that sees only the prompt, to confirm that the probe is not simply reading the input. Both checks require no training and take about one GPU-hour for a model of 1 billion parameters.
+\paragraph{Limitations.} Our interventions act on a token position at all layers at once or on the final-layer hidden state. We do not resolve layers or attention heads, we do not test which later positions read a patched site in the released models, and the route we describe is a hypothesis consistent with position-level evidence. Single-site patching can understate redundant sites; we did not patch pairs of sites. The outcome is an exact match on the first answer token and not a logit difference. We did not run a resampling ablation \citep{chan2022scrubbing}, and attention knockout is the most off-distribution of our interventions. The released-model results concern CODI-family models up to 8B on grade-school arithmetic, with one model per size.
 
-\paragraph{Limitations.} The results on released models concern the CODI family up to 8 billion parameters on grade-school arithmetic. The Coconut and ProsQA models behave differently, and we cannot say how models much larger than 8 billion parameters would behave. The results on the safety monitor come from models of 124 million parameters that we trained ourselves, each with a single random seed, with a backdoor weaker than in the original study and with a different judge. Repeating the experiment with more seeds, at the original batch size and on a larger model is the most important next step. The 8B model was run in 16-bit precision on two GPUs and scores 1.6 points below its published accuracy. Finally, we measured the cost of the fallback to written reasoning as the number of problems redirected, not in generated tokens or time.
+The monitor results come from 124M-parameter models that we trained ourselves, each with one random seed, with a backdoor much weaker than the reported one and a different judge. We cannot say whether a faithful reproduction of the original model would behave in the same way, and the perfect probe accuracy that we observe is itself a difference from the original. Repeating the experiment with more seeds, at the original batch size and on a larger model is the most important next step.
 
 \section{Conclusion}
 
-We asked whether monitors of latent thoughts read what the model uses. In the released models that we studied the answer is often no: the positions that are easiest to read are frequently positions that the model has finished with. In the published backdoor monitor that we tested the answer is also no: the monitor reads a representation of the trigger, while the behaviour is determined elsewhere. Probe accuracy alone is therefore not sufficient evidence that a monitor is observing a model's reasoning. The tests described in this paper provide the additional evidence at low cost, and we recommend that they accompany any proposal to monitor latent reasoning.
+We asked whether a probe on a latent thought reads what the model uses. In released CODI and SIM-CoT models the value that a probe decodes travels through one hidden state and the next position's keys and values, and the probe decodes it equally well at positions that are off this route. In our re-implementation of a published backdoor monitor the probe is perfectly accurate and the thoughts it reads have no measurable effect on the behaviour, which instead follows the keys and values of the prompt. Probe accuracy is therefore not, on its own, evidence that a monitor observes a model's reasoning, and the interventions needed to check it are inexpensive.
 
 \section*{Reproducibility}
 
-The code, the notebooks used for every run, the audit reports for all models and the dated research log with every prediction and its outcome are available at \texttt{github.com/0x0shephard/latent-reasoning}. In the appendix, section numbers of the form \S137 refer to entries of that log. All model checkpoints are identified by revision and checksum, and repeating the patching experiments on a second account reproduced the results exactly.
+The code, the notebooks used for every run, the per-model result files and the dated research log with every prediction and its outcome are available at \url{https://github.com/0x0shephard/latent-reasoning}. Model checkpoints are identified by revision and checksum, and an independent re-run of the patching experiments reproduced the predictions exactly.
 
-\begin{thebibliography}{20}
-\small
-\bibitem[Aswal et al.(2026)]{aswal2026observable} D. Aswal, T. Palmeira Ferraz, Y. Zhou, and M. Peyrard. Observable patterns are not explanations: A causal-geometric analysis of latent reasoning models. \emph{arXiv:2606.12689}, 2026.
-\bibitem[Chang et al.(2026)]{chang2026unlocking} S. Chang, T. Bai, X. Zhang, Q. Ma, Q. Liu, Z. Liao, Y. Miao, and L. Niu. Unlocking the black box of latent reasoning: An interpretability-guided approach to intervention. In \emph{Proceedings of ACL}, 2026. arXiv:2606.01243.
-\bibitem[Cywi\'nski et al.(2025)]{cywinski2025} B. Cywi\'nski, B. Bussmann, A. Conmy, J. Engels, N. Nanda, and S. Rajamanoharan. Can we interpret latent reasoning using current mechanistic interpretability tools? \emph{AI Alignment Forum}, December 2025.
-\bibitem[Dilgren and Wiegreffe(2026)]{dilgren2026interpretable} C. Dilgren and S. Wiegreffe. Are latent reasoning models easily interpretable? In \emph{ICLR 2026 Workshop on Latent and Implicit Thinking}, 2026. arXiv:2604.04902.
-\bibitem[Ding et al.(2026)]{ding2026scit} Y. Ding, L. Huang, and M. Yang. SCIT: Testing causal cache carriers in latent chain-of-thought models. In \emph{Proceedings of EMNLP}, 2026. arXiv:2608.27265.
-\bibitem[Du et al.(2025)]{lto2026} H. Du, Y. Dong, and X. Ning. Latent thinking optimization: Your latent reasoning language model secretly encodes reward signals in its latent thoughts. \emph{arXiv:2509.26314}, 2025.
-\bibitem[Hao et al.(2025)]{hao2024coconut} S. Hao, S. Sukhbaatar, D. Su, X. Li, Z. Hu, J. Weston, and Y. Tian. Training large language models to reason in a continuous latent space. In \emph{Conference on Language Modeling (COLM)}, 2025. arXiv:2412.06769.
-\bibitem[Huang and Qi(2026)]{huang2026steering} G. Huang and L. Qi. When steering fails in latent reasoning: A latent-to-language transition gap. \emph{arXiv:2609.21662}, 2026.
-\bibitem[Jin et al.(2026)]{jin2026final} H. Jin, S. Yang, and D. Wang. Final checkpoints are not enough: Analyzing latent reasoning faithfulness along training trajectories. \emph{arXiv:2607.06648}, 2026.
-\bibitem[Li et al.(2026)]{li2026dynamics} Z. Li, X. Bai, K. Chen, Y. Li, J. Yang, C. Lin, and M. Zhang. Dynamics within latent chain-of-thought: An empirical study of causal structure. In \emph{Proceedings of ICML}, 2026. arXiv:2602.08783.
-\bibitem[Ramjee(2026)]{ramjee2026ulterior} S. Ramjee. Ulterior motives: Detecting misaligned reasoning in continuous thought models. In \emph{ICLR 2026 Workshop on Latent and Implicit Thinking}, 2026. arXiv:2604.23460.
-\bibitem[Sharkey et al.(2025)]{openproblems2025} L. Sharkey, B. Chughtai, J. Batson, J. Lindsey, J. Wu, L. Bushnaq, et al. Open problems in mechanistic interpretability. \emph{arXiv:2501.16496}, 2025.
-\bibitem[Shen et al.(2025)]{shen2025codi} Z. Shen, H. Yan, L. Zhang, Z. Hu, Y. Du, and Y. He. CODI: Compressing chain-of-thought into continuous space via self-distillation. In \emph{Proceedings of EMNLP}, 2025. arXiv:2502.21074.
-\bibitem[Tiwari et al.(2026)]{decodability2026} D. Tiwari, C. Davis, S. Sinha, T. Weaver, A. Shah, and M. Chaudhary. Decodability is not causality: Dissociating probe readouts from behavioral drivers via SAE decomposition. \emph{arXiv:2609.18080}, 2026.
-\bibitem[Wei et al.(2025)]{wei2026simcot} X. Wei, X. Liu, Y. Zang, X. Dong, Y. Cao, J. Wang, et al. SIM-CoT: Supervised implicit chain-of-thought. \emph{arXiv:2509.20317}, 2025.
-\end{thebibliography}
+\bibliographystyle{plainnat}
+\bibliography{references}
 
 \input{appendix}
 
