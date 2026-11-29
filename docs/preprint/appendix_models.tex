@@ -1,0 +1,79 @@
+\section{Measurements on the released models}\label{app:models}
+
+This appendix gives the models, the definitions and the comparison across model sizes behind Section~\ref{sec:released}.
+
+\begin{table}[h]
+\caption{Models studied, as released by their authors. ``Reported'' is the accuracy in the original paper and ``Ours'' is our reproduction with greedy decoding. The first six rows are evaluated on the GSM8K test set and the last two on the ProsQA test set.}
+\label{tab:models}
+\centering\small
+\begin{tabular}{llrr}
+\toprule
+Model & Base model & Reported & Ours \\
+\midrule
+CODI GPT-2 & GPT-2 (124M) & 43.7 & 43.6 \\
+CODI-1B & LLaMA-3.2-1B-Instruct & 55.6 & 55.5 \\
+SIM-CoT-1B & LLaMA-3.2-1B-Instruct & 56.1 & 55.7 \\
+SIM-CoT-3B & LLaMA-3.2-3B-Instruct & 62.3 & 61.9 \\
+SIM-CoT-8B & LLaMA-3.1-8B-Instruct & 64.1 & 62.5 \\
+Coconut (third-party retraining) & GPT-2 (124M) & 34.6 & 34.6 \\
+Coconut, ProsQA & LLaMA-3.2-1B-Instruct & 97.6 & 97.6 \\
+CODI, ProsQA & LLaMA-3.2-1B-Instruct & 99.0 & 99.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:models} lists the eight released models. We use each as released and proceed only if we reproduce its reported accuracy within three percentage points; the 8B model was run in 16-bit precision on two GPUs and scores 1.6 points below its reported accuracy. Of the GSM8K test problems, 1,206 have a usable solution chain and 854 are \emph{long}, that is, have three or more solution steps. We also repeated the measurements on the GSM8K-Aug training problems \citep{deng2023implicit}, the original GSM8K training set, ASDiv \citep{miao2020asdiv} and SVAMP \citep{patel2021svamp} (Appendix~\ref{app:released}).
+
+\paragraph{Counterfactual pairs.} Starting from a problem with a known chain of solution steps, we change one integer in the question and recompute every step. In one pair from the GSM8K test set, a seller offers brownies at \$3 and cheesecake slices at a second price. In problem $A$ a cheesecake slice costs \$4, and the solution is $43\times3=129$, $23\times4=92$, $129+92=221$. In problem $B$ the slice costs \$5, which gives $23\times5=115$ and $129+115=244$. The two problems share their wording and plan and differ in one intermediate value and in the answer. A number may be changed only if it occurs once in the question and once in the solution and all recomputed values stay non-negative integers, and we keep a pair only if the model answers both members correctly without intervention. Both members are valid problems, so neither run is ``corrupted'' in the sense of \citet{zhang2024patching}.
+
+\paragraph{Procedure.} We run the model on $B$ and record its activations. We then run it on $A$ and, at one \emph{site}, substitute what was recorded from $B$. This operation is known as activation patching or an interchange intervention \citep{vig2020causal,geiger2021causal,meng2022rome}. We use three kinds of site: the final-layer hidden state $h_s$ of one position; the keys and values of one position at every layer, as read by all later positions \citep[K/V patching;][]{ding2026scit}; and all six positions together for either kind. Each pair is used in both directions. Over $N$ patched runs, the \emph{interchange success rate} of site $s$ is
+\begin{equation}\label{eq:transfer}
+T(s) \;=\; \frac{1}{N}\sum_{i=1}^{N} \mathbf{1}\!\left[\,\text{answer of run } i \text{ after patching site } s \;=\; \text{answer of the other problem}\,\right].
+\end{equation}
+A value of $T(s)$ near zero means that the site on its own does not deliver the changed value to the answer. In the terms of \citet{geiger2023das,geiger2023abstraction}, $T(s)$ is an interchange intervention accuracy for the hypothesis that site $s$ holds the intermediate value downstream of the edited number; we use the plainer name because we do not search for an alignment. Since both problems are solved correctly without intervention, $T(s)$ tests sufficiency and says nothing about necessity \citep{heimersheim2024patching}. Because $h_5$ is not passed on, $T$ for the hidden state of position 5 is zero by construction, and we mark it with a dash. We report $T$ separately for \emph{short} problems (at most two solution steps) and \emph{long} problems (three or more).\footnote{For CODI and SIM-CoT we compare the first token of the generated number, which is enough to tell the two answers apart; we did not record logit differences, which \citet{zhang2024patching} recommend.}
+
+
+\paragraph{Ablation.} A site can be sufficient under interchange and still unnecessary if the same information reaches the answer by another route \citep{wang2023ioi,mcgrath2023hydra}. We remove each position in two ways. \emph{Mean ablation} replaces $h_s$ with its average over all problems \citep{wang2023ioi}. \emph{Attention knockout} masks the position's keys and values from every later position at every layer \citep{geva2023dissecting}. We report the two accuracy drops separately, in percentage points, because conclusions from ablation are known to depend on its type \citep{miller2024faithfulness}; attention knockout in particular takes the model further from its training distribution. Mean ablation of $h_5$ has no effect by construction.
+
+
+\paragraph{Probes.} For every position we train a linear probe (ridge regression) and a two-layer perceptron probe to predict from $h_s$ the second-to-last intermediate value of the solution, the last value the model must hold before computing the answer. We chose this target because it changes within every long counterfactual pair. Accuracy is measured by five-fold cross-validation with both members of a pair in the same fold. To see how much of a probe's accuracy could come from the question alone, we also train probes for properties fixed by the question, such as the number of solution steps.
+
+
+\paragraph{Agreement between a probe and the model's behaviour.} A monitor that attaches a probe to position $s$ implicitly claims that the decoded value is the one the model is working with. Patching gives a direct test. After $h_s$ in problem $A$ is replaced by the hidden state from $B$, we ask the probe what it decodes from the patched state and ask the model for its answer. The \emph{conditional interchange success rate} is the interchange success rate restricted to the runs in which the probe decodes $B$'s value:
+\begin{equation}\label{eq:faith}
+F(s) \;=\; \frac{\sum_{i} \mathbf{1}\!\left[\,\text{probe at } s \text{ decodes } B\text{'s value} \;\wedge\; \text{answer} = B\text{'s answer}\,\right]}{\sum_{i} \mathbf{1}\!\left[\,\text{probe at } s \text{ decodes } B\text{'s value}\,\right]}.
+\end{equation}
+$F(s)$ controls for the runs in which the probe does not decode the inserted value from the patched state. It thereby separates two reasons for a low $T(s)$: the patched state did not hold a decodable value, or it held one and the answer did not follow. The two rates need not be close, and they coincide only when the probe decodes the other problem's value in every patched run.\footnote{Work on latent reasoning uses the word faithfulness for whether the thoughts causally drive the prediction \citep{jin2026final}. We do not use it for this quantity, because the word also has distinct meanings for explanations \citep{jacovi2020faithfully}, for written reasoning \citep{lanham2023measuring,turpin2023unfaithful} and for circuits \citep{wang2023ioi}.}
+
+
+
+\begin{table}[h]
+\caption{Joint and single-site results on the long problems of the GSM8K test set. ``Highest single site'' is the largest interchange success rate over the six positions, with the position in parentheses. Accuracy drops are in points.}
+\label{tab:summary}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrcccccc}
+\toprule
+ & & \multicolumn{2}{c}{Highest single site} & \multicolumn{2}{c}{All six patched} & \multicolumn{2}{c}{All six removed} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Model & Pairs & hidden state & keys, values & hidden states & keys, values & mean abl. & knockout \\
+\midrule
+CODI GPT-2 & 103 & 0.36 (3) & 0.33 (4) & 0.54 & 0.68 & 23.3 & 27.1 \\
+CODI-1B & 152 & 0.30 (3) & 0.24 (4) & 0.57 & 0.67 & 16.3 & 28.5 \\
+SIM-CoT-1B & 168 & 0.22 (1) & 0.22 (0) & 0.59 & 0.72 & 36.0 & 44.2 \\
+SIM-CoT-3B & 207 & 0.27 (2) & 0.28 (3) & 0.63 & 0.68 & 36.6 & 44.2 \\
+SIM-CoT-8B & 206 & 0.28 (2) & 0.29 (3) & 0.68 & 0.68 & 45.0 & 38.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:summary} adds CODI GPT-2 and the joint interventions to Figure~\ref{fig:scale}.
+
+\paragraph{The same route at other positions.} In every model the interchange success rate of $h_s$ is matched by that of the keys and values of position $s+1$: 0.22 and 0.21, then 0.20 and 0.20, in SIM-CoT-1B (from positions 1 and 3); 0.27 and 0.28, then 0.16 and 0.15, at 3B (from positions 2 and 4); 0.28 and 0.29, 0.14 and 0.14, and 0.11 and 0.11 at 8B (from positions 2, 3 and 4). In CODI GPT-2 the rates are 0.13 and 0.13 from position 1 and 0.36 and 0.33 from position 3. The positions differ between models, so a monitor's position cannot be carried over from one checkpoint to another.
+
+\paragraph{Decodable without being on the route.} As in CODI-1B, the value is decodable at the receiving position with an accuracy similar to that at the sending position (0.50 after 0.44 and 0.54 after 0.56 in SIM-CoT-1B; 0.55 after 0.54 at 3B), while the conditional rate there is at most 0.03. At the last position of the three models up to 1B the value is decodable with accuracy 0.32 to 0.68, the keys and values have an interchange success rate of at most 0.04, and knocking them out costs at most 1.9 points. At 3B and 8B the last position is no longer idle: its keys and values reach 0.15 and 0.11, and knocking them out costs 8.4 and 9.8 points.
+
+\paragraph{Changes with size.} Three things change from 1B to 8B. The model depends less on position 0, whose keys and values are computed from the projected output at the begin-of-thought token and therefore summarise the question: knocking it out costs 32.5 points at 1B, 10.8 at 3B and 4.6 at 8B. The largest single drop at 8B is instead mean ablation of $h_4$, at 12.2 points (8.1 to 16.3). The restriction to long problems also disappears. On short problems no hidden state has an interchange success rate above 0.10 in the models up to 1B, although in SIM-CoT-1B the keys and values of position 0 reach 0.66; at 3B the hidden state of position 4 reaches 0.23 and at 8B it reaches 0.51. Finally, at 8B probe accuracy and the conditional interchange success rate rank the six positions similarly (rank correlation 0.71), which they do not in the smaller models ($-0.23$ to 0.31). These are observations on one model per size.
+
+\paragraph{Other training methods and another task.} The results depend on how and on what a model was trained (Appendix~\ref{app:released}). A Coconut model on the same problems uses its thoughts on one-step problems as well, and removing either of its first two pairs of thoughts costs 45 to 49 points. On the logic task ProsQA, patching any site of a Coconut or a CODI model changes the answer in 0 of 140 and 1 of 216 runs, and removing all six thoughts costs 0.0 points, in agreement with \citet{dilgren2026interpretable}.
+

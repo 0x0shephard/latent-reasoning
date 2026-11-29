@@ -212,3 +212,21 @@ The main text is about ten and a half pages.
   reader-specific patching, keys against values by depth) are implemented and registered but not
   in the paper: the paper lists them as limitations. Runs for SIM-CoT-3B and SIM-CoT-8B were
   started on the second Kaggle account; GPT-2, CODI-1B and SIM-CoT-1B wait for GPU quota.
+
+## 8. Monitor-first version (30 November 2026)
+
+`main_monitor.tex` is a second version of the paper, built around the backdoor-monitor result as the
+single claim; `main.tex` is kept unchanged for comparison. Differences:
+
+- Title "A Probe Can Detect a Backdoor in Latent Thoughts That Do Not Carry It"; Figure 1
+  (`fig_overview_monitor.tex`) shows the two backdoored models with the headline numbers.
+- Eight sections: introduction, setup (background, models, outcome and interventions in one),
+  three result sections on the monitor (probe; thoughts against prompt tokens; bottleneck model),
+  one section on the released models as a check of generality, related work, discussion.
+- The first result is on page 4 and the main text is a little over eight pages.
+- New in the main text: a worked scenario (Table 2) and the written-reasoning result.
+- The released-model definitions, the table of models and the joint results moved to
+  `appendix_models.tex`; `appendix.tex` is shared by both versions.
+
+The evidence is the same as before: one seed per backdoored model and a backdoor weaker than the
+published one. More seeds remain the main requirement for a main-track submission.
