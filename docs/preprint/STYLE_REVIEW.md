@@ -194,13 +194,21 @@ no hatching. Figure 1 is a new TikZ draft with a logged GSM8K pair (pair 0 of th
 Reference crops from other papers are in `outputs/figure_references/` (local only; they are other
 authors' figures and are not committed).
 
-### Still open
+### Still open (updated 29 November 2026, after the completion pass)
+
+Done in the completion pass: the appendix prose, captions and table labels now use the main text's
+vocabulary (the research-log section numbers and "second account" are gone); a broader-impact
+paragraph was added; the table of prompt conditions became a sentence; captions were shortened.
+The main text is about ten and a half pages.
 
 - Item 3: the authors should redraw Figure 1 by hand or adjust the TikZ draft, and may add a small
   schematic of the four prompt conditions in the monitor section.
 - Item 5: the authors' own pass over the prose.
-- Item 9: affiliations, correspondence address, broader-impact statement, acknowledgements.
+- Length: to reach nine pages, the candidates are moving the table of models and the detail of the
+  size comparison to the appendix.
+- Affiliations, a correspondence address and acknowledgements.
 - More seeds for the backdoor models, and whether the original author was contacted.
-- Analyses that would close the remaining methodological gaps: logit difference beside the
-  interchange success rate; a resampling ablation; patching pairs of positions; patching by reading
-  position in the CODI models; keys against values per layer window.
+- The five checks of ledger §150 (logit difference, resampling ablation, multi-site patching,
+  reader-specific patching, keys against values by depth) are implemented and registered but not
+  in the paper: the paper lists them as limitations. Runs for SIM-CoT-3B and SIM-CoT-8B were
+  started on the second Kaggle account; GPT-2, CODI-1B and SIM-CoT-1B wait for GPU quota.

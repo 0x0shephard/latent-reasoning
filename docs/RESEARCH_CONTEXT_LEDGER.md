@@ -9720,3 +9720,10 @@ circuit analysis.
 
 **Cost.** About 110 forward passes over the gated pairs and 80 over the 512 rows per model, plus
 the gate; minutes for GPT-2 and 1B, under two GPU-hours for 8B on two T4s.
+
+**§150 status, 29 November 2026.** Runner, helpers and tests committed at `ce0acc4`; notebooks pinned
+to it. Kernels pushed for SIM-CoT-3B and SIM-CoT-8B (`dannyism11`) and for CODI GPT-2 and CODI-1B
+(`jonraza15`); the `jonraza15` kernels stayed queued because that account has no GPU quota left this
+week, and SIM-CoT-1B was not pushed. The 3B kernel passed its smoke run and its identity checks. No
+result is scored yet. By the user's decision the preprint was completed without these checks; it
+lists them as limitations, and nothing in it depends on their outcome.

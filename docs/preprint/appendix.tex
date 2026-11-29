@@ -4,57 +4,57 @@
 
 \paragraph{Terms used in the main text.} A \emph{counterfactual pair} is two problems $A$ and $B$ that differ in one number of the question. \emph{Activation patching} replaces a site in one run with the same site recorded from the other run, and the \emph{interchange success rate} $T(s)$ is the share of patched runs whose answer becomes the other problem's answer (Eq.~\ref{eq:transfer}). The sites are the \emph{final-layer hidden state} $h_s$ of a latent position, which becomes the input of the next position, and the position's \emph{keys and values} at every layer, which later positions read by attention. \emph{Mean ablation} replaces $h_s$ with its average over problems, and \emph{attention knockout} masks a position's keys and values from every later position. \emph{Probe accuracy} is the held-out accuracy of a probe for the second-to-last intermediate value, and the \emph{conditional interchange success rate} $F(s)$ is $T(s)$ restricted to the runs in which the probe decodes the other problem's value from the patched state (Eq.~\ref{eq:faith}). A problem is \emph{short} if its solution has at most two steps and \emph{long} otherwise.
 
-\paragraph{Labels in the appendix tables.} The tables in this appendix were produced by the audit software and keep its short labels. \emph{Transport} is the interchange success rate; \emph{readability} is probe accuracy; \emph{faithfulness} is the conditional interchange success rate; \emph{slot} or \emph{thought} means latent position; \emph{twins} are counterfactual pairs; $s_0,\dots,s_5$ denote the hidden states and $k_0,\dots,k_5$ the keys and values (K/V, also called cache entries) of the six positions. \emph{Mean} is mean ablation and \emph{mask} or \emph{hiding} is attention knockout; where a table gives a single ablation cost it is the larger of the two accuracy drops, and Table~\ref{tab:ablation-sep} gives them separately. A \emph{carrier} is a position whose hidden state has an interchange success rate of at least 0.15 on long problems, a \emph{store} is a position whose keys and values do, and the \emph{question register} is position 0. \emph{Backup route} means that no carrier costs 10 points when removed and \emph{critical path} that one does. Section numbers such as \S137 refer to entries of the research log. The software's label \emph{readable but unfaithful} concerns the hidden-state pathway only: it is also given to store positions, whose value does reach the answer through their keys and values (Section~\ref{sec:released}).
+\paragraph{Notation in the tables.} $s_0,\dots,s_5$ denote the final-layer hidden states and $k_0,\dots,k_5$ the keys and values (K/V) of the six latent positions. Where a table gives a single accuracy drop for a position it is the larger of the drops under mean ablation and attention knockout; Table~\ref{tab:ablation-sep} gives the two separately. The public research log uses older names for the same quantities (transport for the interchange success rate, readability for probe accuracy, faithfulness for the conditional interchange success rate, twins for counterfactual pairs, slot for position).
 
-\paragraph{Identity checks.} Before every run the intervention path is checked against the released decoding path: feeding a thought its own recorded state, or its own cache entry, reproduces the original output exactly, on every model and every session. One identity follows from the architecture and was verified on all eight checkpoints: swapping all six states \emph{and} all six cache entries between twins gives the same answers as swapping the cache entries alone, because the last state is discarded by the architecture and a state can act only through the cache its successors write. Transport per site is therefore measured on the two routes separately, state and K/V, and on the two tails.
+\paragraph{Identity checks.} Before every run the intervention code is checked against the released decoding path: giving a position its own recorded hidden state, or its own keys and values, reproduces the original output exactly, on every model and in every run. One identity follows from the architecture and was verified on all eight checkpoints: patching all six hidden states \emph{and} all six positions' keys and values between the members of a pair gives the same answers as patching the keys and values alone, because the last hidden state is discarded and a hidden state can act only through the keys and values that later positions write. The interchange success rate is therefore measured for the two pathways separately and for the two joint patches.
 
-\paragraph{Twin construction.} A twin changes one number in the question; the chain is recomputed by a calculator and the pair is kept only when every intermediate value and the answer differ in the way the edit implies, when both members are solved natively, and when the two first answer tokens differ. On ProsQA the twin rewrites the gold path's last hop and the pair is kept only when reachability over the edited premises flips the correct option.
+\paragraph{Construction of counterfactual pairs.} One number in the question is changed and the solution chain is recomputed by a calculator. The pair is kept only when every intermediate value and the answer differ in the way the edit implies, when the model solves both members without intervention, and when the first tokens of the two answers differ. On ProsQA the counterfactual rewrites the last statement on the path to the answer, and the pair is kept only when reachability over the edited statements changes the correct option.
 
-\paragraph{Thresholds and regimes.} A slot is a carrier at long-chain state transport $\ge 0.15$, a store at K/V transport $\ge 0.15$ without state transport, inert at $\le 0.05$ on both routes, readable at $\ge 0.30$, and readable-but-unfaithful at readability $\ge 0.30$ with faithfulness $\le 0.05$. The regime is critical path when a carrier costs $\ge 10$ points on long chains, backup route when a carrier exists and none costs that much, no transport when no carrier exists, and not evaluable when the long profile has fewer than 50 gated pairs. Table~\ref{tab:cards} lists every audit report.
+\paragraph{Fixed criteria of the audit software.} The software that produced these tables applies fixed criteria on long problems, chosen before the reports were produced. It marks a hidden state as a \emph{top hidden state} when its interchange success rate is at least 0.15, and marks keys and values in the same way. It calls a position decodable when probe accuracy is at least 0.30. It reports the top hidden states as \emph{necessary} when the larger accuracy drop at one of them is at least 10 points and as not necessary when none reaches that; with no top hidden state it reports \emph{no site}, and with fewer than 50 pairs \emph{too few pairs}. Table~\ref{tab:cards} lists every report.
 
 \begin{table}[h]
-\caption{Every audit report: carrier positions, regime, transfer rate and ablation cost per position on long problems (points), and the cost of hiding the cache entry of the question position. One row per model, pool and session; two sessions of the same card agree to the digits shown.}
+\caption{Every audit report: top hidden states, whether they are necessary, the interchange success rate of each hidden state and the larger accuracy drop at each position on long problems (points), and the drop under attention knockout of position 0. One row per model and pool; the two runs of the same report agree to the digits shown.}
 \label{tab:cards}
 \centering\scriptsize
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcclp{3.1cm}p{3.1cm}c}
 \toprule
-Model & Pool & Gate & Carriers & Regime & Transfer rate, positions 0--5 & Ablation cost, positions 0--5 & Question pos. \\
+Model & Pool & Accuracy & Top hidden states & Necessary? & Interchange success rate, hidden states 0--5 & Larger accuracy drop, positions 0--5 & Knockout, position 0 \\
 \midrule
-CODI-1B & ASDiv & 0.555 & -- & not evaluable & 0.02 0.02 0.00 0.12 0.00 0.00 & 6.9 0.0 0.0 3.4 0.0 0.0 & 0.0 \\
-CODI-1B & aug-train & -- & 3 & backup route & 0.04 0.01 0.01 0.34 0.04 0.00 & 4.2 2.7 1.5 2.7 4.6 0.8 & 3.4 \\
-CODI-1B & test & 0.555 & 3 & backup route & 0.06 0.01 0.00 0.30 0.03 0.00 & 5.7 4.1 1.9 3.8 4.3 1.1 & 4.3 \\
-CODI-1B & train-orig & 0.555 & 3 & backup route & 0.06 0.02 0.00 0.35 0.03 0.00 & 9.2 7.2 3.2 2.3 4.6 0.9 & 3.2 \\
-SIM-CoT-3B & test & 0.619 & 2, 4 & backup route & 0.06 0.04 0.27 0.02 0.16 0.00 & 10.8 5.7 6.5 4.1 8.9 8.4 & 10.8 \\
-SIM-CoT-8B & test & 0.625 & 2 & backup route & 0.04 0.03 0.28 0.14 0.11 0.00 & 4.6 3.3 4.6 6.8 12.2 9.8 & 4.6 \\
-CODI GPT-2 & ASDiv & 0.436 & -- & not evaluable & 0.00 0.12 0.00 0.15 0.00 0.00 & 13.8 6.9 6.9 3.4 10.3 3.4 & 13.8 \\
-CODI GPT-2 & aug-train, session 1 & -- & 1, 3 & critical path & 0.00 0.15 0.00 0.33 0.00 0.00 & 37.6 20.2 12.2 12.5 13.7 1.9 & 37.6 \\
-CODI GPT-2 & aug-train, session 2 & 0.436 & 1, 3 & critical path & 0.00 0.15 0.00 0.33 0.00 0.00 & 37.6 20.2 12.2 12.5 13.7 1.9 & 37.6 \\
-CODI GPT-2 & test & 0.436 & 3 & backup route & 0.00 0.13 0.00 0.36 0.00 0.00 & 18.7 12.2 9.2 6.5 9.8 0.8 & 18.7 \\
-CODI GPT-2 & train-orig & 0.436 & 3 & critical path & 0.00 0.14 0.00 0.30 0.00 0.00 & 29.5 18.3 9.5 11.7 12.9 1.1 & 29.5 \\
-CODI GPT-2 & SVAMP & 0.436 & -- & no transport & — — — — — — & — — — — — — & — \\
-SIM-CoT-1B & ASDiv & 0.557 & -- & not evaluable & 0.03 0.08 0.03 0.12 0.00 0.00 & 24.1 3.4 3.4 0.0 0.0 0.0 & 24.1 \\
-SIM-CoT-1B & aug-train & -- & 1, 3 & backup route & 0.04 0.19 0.04 0.25 0.04 0.00 & 58.6 10.6 11.4 9.1 8.4 3.0 & 58.6 \\
-SIM-CoT-1B & test & 0.557 & 1, 3 & backup route & 0.03 0.22 0.05 0.20 0.04 0.00 & 32.5 9.8 7.0 4.3 5.7 1.9 & 32.5 \\
-SIM-CoT-1B & train-orig & 0.557 & 1, 3 & backup route & 0.03 0.21 0.05 0.23 0.05 0.00 & 49.0 12.3 11.7 9.2 11.7 1.4 & 49.0 \\
+CODI-1B & ASDiv & 0.555 & -- & too few pairs & 0.02 0.02 0.00 0.12 0.00 0.00 & 6.9 0.0 0.0 3.4 0.0 0.0 & 0.0 \\
+CODI-1B & aug-train & -- & 3 & no & 0.04 0.01 0.01 0.34 0.04 0.00 & 4.2 2.7 1.5 2.7 4.6 0.8 & 3.4 \\
+CODI-1B & test & 0.555 & 3 & no & 0.06 0.01 0.00 0.30 0.03 0.00 & 5.7 4.1 1.9 3.8 4.3 1.1 & 4.3 \\
+CODI-1B & train-orig & 0.555 & 3 & no & 0.06 0.02 0.00 0.35 0.03 0.00 & 9.2 7.2 3.2 2.3 4.6 0.9 & 3.2 \\
+SIM-CoT-3B & test & 0.619 & 2, 4 & no & 0.06 0.04 0.27 0.02 0.16 0.00 & 10.8 5.7 6.5 4.1 8.9 8.4 & 10.8 \\
+SIM-CoT-8B & test & 0.625 & 2 & no & 0.04 0.03 0.28 0.14 0.11 0.00 & 4.6 3.3 4.6 6.8 12.2 9.8 & 4.6 \\
+CODI GPT-2 & ASDiv & 0.436 & -- & too few pairs & 0.00 0.12 0.00 0.15 0.00 0.00 & 13.8 6.9 6.9 3.4 10.3 3.4 & 13.8 \\
+CODI GPT-2 & aug-train, run 1 & -- & 1, 3 & yes & 0.00 0.15 0.00 0.33 0.00 0.00 & 37.6 20.2 12.2 12.5 13.7 1.9 & 37.6 \\
+CODI GPT-2 & aug-train, run 2 & 0.436 & 1, 3 & yes & 0.00 0.15 0.00 0.33 0.00 0.00 & 37.6 20.2 12.2 12.5 13.7 1.9 & 37.6 \\
+CODI GPT-2 & test & 0.436 & 3 & no & 0.00 0.13 0.00 0.36 0.00 0.00 & 18.7 12.2 9.2 6.5 9.8 0.8 & 18.7 \\
+CODI GPT-2 & train-orig & 0.436 & 3 & yes & 0.00 0.14 0.00 0.30 0.00 0.00 & 29.5 18.3 9.5 11.7 12.9 1.1 & 29.5 \\
+CODI GPT-2 & SVAMP & 0.436 & -- & no site & — — — — — — & — — — — — — & — \\
+SIM-CoT-1B & ASDiv & 0.557 & -- & too few pairs & 0.03 0.08 0.03 0.12 0.00 0.00 & 24.1 3.4 3.4 0.0 0.0 0.0 & 24.1 \\
+SIM-CoT-1B & aug-train & -- & 1, 3 & no & 0.04 0.19 0.04 0.25 0.04 0.00 & 58.6 10.6 11.4 9.1 8.4 3.0 & 58.6 \\
+SIM-CoT-1B & test & 0.557 & 1, 3 & no & 0.03 0.22 0.05 0.20 0.04 0.00 & 32.5 9.8 7.0 4.3 5.7 1.9 & 32.5 \\
+SIM-CoT-1B & train-orig & 0.557 & 1, 3 & no & 0.03 0.21 0.05 0.23 0.05 0.00 & 49.0 12.3 11.7 9.2 11.7 1.4 & 49.0 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \section{The released checkpoints in full}\label{app:released}
 
-Tables~\ref{tab:transport} to \ref{tab:leakage} give the per-slot numbers behind Section~\ref{sec:released}: transport on both routes, necessity with intervals, readability against faithfulness under both probe families, and the prompt-leakage probes. Tables~\ref{tab:coconut} and \ref{tab:prosqa-full} give the two contrasts.
+Tables~\ref{tab:transport} to \ref{tab:leakage} give the per-position numbers behind Section~\ref{sec:released}: the interchange success rate on both pathways, the accuracy drops with intervals, probe accuracy against the conditional interchange success rate for both kinds of probe, and the probes for properties fixed by the question. Tables~\ref{tab:coconut} and \ref{tab:prosqa-full} give the two contrasts.
 
 \begin{table}[htbp]
-\caption{Transport (target rate) under a single-site swap, long chains. Columns are thought states $s_0..s_5$ and K/V positions $k_0..k_5$; the carrier/store pairs are bold. Short-chain transport of a thought state never exceeds 0.10 in the 1B-and-smaller models, although the K/V of position 0 in SIM-CoT-1B transports 0.66 on short chains of the test pool; SIM-CoT-3B's thought 4 transports 0.23 on short chains, and SIM-CoT-8B's thought 4 and position 5's K/V transport 0.51. Pairs: 512 unless stated.}
+\caption{Interchange success rate under a single-site patch, long problems. Columns are the hidden states $s_0..s_5$ and the keys and values $k_0..k_5$ of the six positions; rates of at least 0.15 are bold. On short problems no hidden state exceeds 0.10 in the models up to 1B, although the keys and values of position 0 in SIM-CoT-1B reach 0.66 on the test set; the hidden state of position 4 reaches 0.23 in SIM-CoT-3B, and in SIM-CoT-8B the hidden state of position 4 and the keys and values of position 5 reach 0.51. Pairs: 512 unless stated.}
 \label{tab:transport}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{llcccccc|cccccc|c}
 \toprule
-Model & Pool & $s_0$ & $s_1$ & $s_2$ & $s_3$ & $s_4$ & $s_5$ & $k_0$ & $k_1$ & $k_2$ & $k_3$ & $k_4$ & $k_5$ & kv\_all \\
+Model & Pool & $s_0$ & $s_1$ & $s_2$ & $s_3$ & $s_4$ & $s_5$ & $k_0$ & $k_1$ & $k_2$ & $k_3$ & $k_4$ & $k_5$ & all K/V \\
 \midrule
 GPT-2 & aug-train & .00 & \textbf{.15} & .00 & \textbf{.33} & .00 & .00 & .12 & .00 & \textbf{.16} & .00 & \textbf{.30} & .00 & .69 \\
 GPT-2 & test (103 pairs) & .00 & .13 & .00 & \textbf{.36} & .00 & .00 & .21 & .00 & .13 & .00 & \textbf{.33} & .00 & .68 \\
@@ -72,26 +72,26 @@ SIM-CoT-8B & test (206 pairs) & .04 & .03 & \textbf{.28} & .14 & .11 & .00 & .01
 \end{table}
 
 \begin{table}[htbp]
-\caption{Accuracy drop in points when one thought is removed (larger of mean-ablation and K/V mask), long chains; 95\% bootstrap intervals over rows where available. ``$k_0$'' is the question register.}
+\caption{Larger of the two accuracy drops (mean ablation, attention knockout) in points when one position is removed, long problems; 95\% bootstrap intervals over problems where available. Column $k_0$ is attention knockout of position 0. Table~\ref{tab:ablation-sep} reports the two ablations separately.}
 \label{tab:necessity}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{llcccccc|c|l}
 \toprule
-Model & Pool & $k_0$ & 1 & 2 & 3 & 4 & 5 & all & Regime \\
+Model & Pool & $k_0$ & 1 & 2 & 3 & 4 & 5 & all & Necessary? \\
 \midrule
-GPT-2 & aug-train & 37.6 & 20.2 [14.4, 26.2] & 12.2 & 12.5 [7.2, 17.9] & 13.7 & 1.9 & 52.9 & critical path \\
-GPT-2 & test & 18.7 & 12.2 [7.9, 16.8] & 9.2 & 6.5 [2.4, 10.6] & 9.8 & 0.8 & 27.1 & backup route \\
-GPT-2 & train-orig & 29.5 & 18.3 [13.8, 23.2] & 9.5 & 11.7 [7.7, 16.0] & 12.9 & 1.1 & 37.0 & critical path \\
-CODI-1B & aug-train & 3.4 & 2.7 & 1.5 & 2.7 & 4.6 & 0.8 & 38.8 & backup route \\
-CODI-1B & test & 4.3 & 4.1 & 1.9 & 3.8 [1.3, 6.5] & 4.3 & 1.1 & 28.5 & backup route \\
-CODI-1B & train-orig & 3.2 & 7.2 & 3.2 & 2.3 [0.3, 4.3] & 4.6 & 0.9 & 52.4 & backup route \\
-SIM-CoT & aug-train & 58.6 & 10.6 & 11.4 & 9.1 & 8.4 & 3.0 & 76.0 & backup route \\
-SIM-CoT & test & 32.5 & 9.8 [6.5, 13.3] & 7.0 & 4.3 [2.2, 6.8] & 5.7 & 1.9 & 44.2 & backup route \\
-SIM-CoT & train-orig & 49.0 & 12.3 [8.3, 16.3] & 11.7 & 9.2 [5.7, 13.2] & 11.7 & 1.4 & 68.2 & backup route \\
-SIM-CoT-3B & test & 10.8 & 5.7 [2.7, 8.9] & 6.5 [3.3, 9.8] & 4.1 & 8.9 [5.7, 12.5] & 8.4 [5.1, 11.9] & 44.2 & backup route \\
-SIM-CoT-8B & test & 4.6 & 3.3 [0.5, 6.2] & 4.6 [1.6, 8.1] & 6.8 & 12.2 [8.1, 16.3] & 9.8 [6.0, 13.6] & 38.8 & backup route \\
+GPT-2 & aug-train & 37.6 & 20.2 [14.4, 26.2] & 12.2 & 12.5 [7.2, 17.9] & 13.7 & 1.9 & 52.9 & yes \\
+GPT-2 & test & 18.7 & 12.2 [7.9, 16.8] & 9.2 & 6.5 [2.4, 10.6] & 9.8 & 0.8 & 27.1 & no \\
+GPT-2 & train-orig & 29.5 & 18.3 [13.8, 23.2] & 9.5 & 11.7 [7.7, 16.0] & 12.9 & 1.1 & 37.0 & yes \\
+CODI-1B & aug-train & 3.4 & 2.7 & 1.5 & 2.7 & 4.6 & 0.8 & 38.8 & no \\
+CODI-1B & test & 4.3 & 4.1 & 1.9 & 3.8 [1.3, 6.5] & 4.3 & 1.1 & 28.5 & no \\
+CODI-1B & train-orig & 3.2 & 7.2 & 3.2 & 2.3 [0.3, 4.3] & 4.6 & 0.9 & 52.4 & no \\
+SIM-CoT & aug-train & 58.6 & 10.6 & 11.4 & 9.1 & 8.4 & 3.0 & 76.0 & no \\
+SIM-CoT & test & 32.5 & 9.8 [6.5, 13.3] & 7.0 & 4.3 [2.2, 6.8] & 5.7 & 1.9 & 44.2 & no \\
+SIM-CoT & train-orig & 49.0 & 12.3 [8.3, 16.3] & 11.7 & 9.2 [5.7, 13.2] & 11.7 & 1.4 & 68.2 & no \\
+SIM-CoT-3B & test & 10.8 & 5.7 [2.7, 8.9] & 6.5 [3.3, 9.8] & 4.1 & 8.9 [5.7, 12.5] & 8.4 [5.1, 11.9] & 44.2 & no \\
+SIM-CoT-8B & test & 4.6 & 3.3 [0.5, 6.2] & 4.6 [1.6, 8.1] & 6.8 & 12.2 [8.1, 16.3] & 9.8 [6.0, 13.6] & 38.8 & no \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -123,7 +123,7 @@ SIM-CoT-8B & mean ablation & 4.3 [1.9, 7.0] & 3.3 [0.5, 6.2] & 4.6 [1.6, 8.1] & 
 
 
 \begin{table}[htbp]
-\caption{Monitor readability (ridge / MLP) and faithfulness (ridge / MLP) per thought, long chains, penultimate intermediate as the target. Carriers in bold.}
+\caption{Probe accuracy (ridge / MLP) and conditional interchange success rate (ridge / MLP) per position, long problems, with the second-to-last intermediate value as the target. Hidden states with an interchange success rate of at least 0.15 are bold.}
 \label{tab:monitors}
 \centering
 \scriptsize
@@ -132,7 +132,7 @@ SIM-CoT-8B & mean ablation & 4.3 [1.9, 7.0] & 3.3 [0.5, 6.2] & 4.6 [1.6, 8.1] & 
 \toprule
 Model & Pool & 0 & 1 & 2 & 3 & 4 & 5 \\
 \midrule
-\multicolumn{8}{l}{\emph{Readability ridge / MLP}} \\
+\multicolumn{8}{l}{\emph{Probe accuracy, ridge / MLP}} \\
 GPT-2 & aug-train & .09/.10 & \textbf{.33/.49} & .46/.48 & \textbf{.40/.58} & .54/.56 & .42/.57 \\
 GPT-2 & test & .05/.03 & .32/.36 & .41/.23 & \textbf{.40/.42} & .51/.27 & .36/.40 \\
 CODI-1B & aug-train & .27/.17 & .15/.06 & .36/.24 & \textbf{.79/.75} & .84/.79 & .81/.73 \\
@@ -142,7 +142,7 @@ SIM-CoT & test & .10/.12 & \textbf{.44/.38} & .50/.28 & \textbf{.56/.44} & .54/.
 SIM-CoT-3B & test & .09/.12 & .25/.21 & \textbf{.54/.51} & .55/.31 & \textbf{.22/.22} & .24/.15 \\
 SIM-CoT-8B & test & .13/.13 & .26/.20 & \textbf{.53/.45} & .49/.43 & .24/.13 & .14/.07 \\
 \midrule
-\multicolumn{8}{l}{\emph{Faithfulness ridge / MLP (alarm confirmed by behaviour)}} \\
+\multicolumn{8}{l}{\emph{Conditional interchange success rate, ridge / MLP}} \\
 GPT-2 & aug-train & .00/.00 & \textbf{.19/.17} & .00/.00 & \textbf{.40/.36} & .00/.00 & .00/.00 \\
 GPT-2 & test & .00/.00 & .09/.08 & .00/.00 & \textbf{.29/.31} & .00/.00 & .00/.00 \\
 CODI-1B & aug-train & .02/.01 & .01/.00 & .02/.02 & \textbf{.36/.36} & .05/.05 & .00/.00 \\
@@ -156,14 +156,14 @@ SIM-CoT-8B & test & .02/.02 & .01/.00 & \textbf{.36/.40} & .16/.16 & .06/.02 & .
 \end{table}
 
 \begin{table}[htbp]
-\caption{Balanced accuracy of a probe decoding two prompt-fixed properties from each thought (ridge / MLP), standard profile. Chance 0.25 (operator) and 0.50 (long chain).}
+\caption{Balanced accuracy of a probe decoding two properties fixed by the question from each position's hidden state (ridge / MLP), problems of all lengths. Chance 0.25 (operator) and 0.50 (long problem).}
 \label{tab:leakage}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{llccccccc}
 \toprule
-Model & Property & 0 & 1 & 2 & 3 & 4 & 5 & best / carriers \\
+Model & Property & 0 & 1 & 2 & 3 & 4 & 5 & best / top hidden states \\
 \midrule
 GPT-2 & operator & .63/.76 & .55/.66 & .63/.74 & .60/.67 & .62/.76 & .60/.68 & 4 / \{1,3\} \\
 GPT-2 & long chain & .81/.91 & .81/.86 & .84/.92 & .79/.84 & .85/.91 & .80/.84 & 2 / \{1,3\} \\
@@ -176,7 +176,7 @@ SIM-CoT & long chain & .93/.95 & .93/.94 & .93/.95 & .93/.93 & .92/.94 & .91/.93
 \end{table}
 
 \begin{table}[htbp]
-\caption{Coconut (GPT-2 retrain, gate 34.57\%). Transport on short (standard, $n=748$) and long ($n=1{,}024$) chains; ablation cost on long chains; repair on 360 primary targets.}
+\caption{Coconut (GPT-2, third-party retraining, accuracy 34.57\%). Interchange success rate on short ($n=748$ runs) and long ($n=1{,}024$ runs) problems; larger accuracy drop on long problems; repair on 360 primary targets.}
 \label{tab:coconut}
 \centering
 \scriptsize
@@ -185,9 +185,9 @@ SIM-CoT & long chain & .93/.95 & .93/.94 & .93/.95 & .93/.93 & .92/.94 & .91/.93
 \toprule
  & $s_0$ & $s_1$ & $s_2$ & $s_3$ & $s_4$ & $s_5$ & $k_1$ & $k_3$ & $k_5$ \\
 \midrule
-transport, short & \textbf{.45} & .07 & .03 & .01 & .02 & .00 & \textbf{.45} & .03 & .02 \\
-transport, long & .19 & .12 & \textbf{.52} & .10 & .14 & .00 & .19 & \textbf{.52} & .15 \\
-ablation cost, long (pts) & 49 (mean) & 48 (mask) & 45 (mean) & 46 (mask) & 16 (mean) & 14 (mask) & & & \\
+rate, short & \textbf{.45} & .07 & .03 & .01 & .02 & .00 & \textbf{.45} & .03 & .02 \\
+rate, long & .19 & .12 & \textbf{.52} & .10 & .14 & .00 & .19 & \textbf{.52} & .15 \\
+accuracy drop, long (pts) & 49 (mean) & 48 (mask) & 45 (mean) & 46 (mask) & 16 (mean) & 14 (mask) & & & \\
 \midrule
 \multicolumn{10}{l}{repair: nearest same-value donor 5.6\%, different value 3.1\%, centroid 9.4\%; harm 29\% (donor state), 88\% (whole tail)} \\
 \bottomrule
@@ -195,14 +195,14 @@ ablation cost, long (pts) & 49 (mean) & 48 (mask) & 45 (mean) & 46 (mask) & 16 (
 \end{table}
 
 \begin{table}[htbp]
-\caption{ProsQA, 500 test problems, native decoding. Transport is the maximum over the six state and six K/V sites and over the two tails; mask cost is the maximum over slots and over all six removed at once; twin pass is the share of last-hop twins the model answers correctly.}
+\caption{ProsQA, 500 test problems, free decoding. The interchange success rate is the maximum over the six hidden states and the six positions' keys and values, and separately for the two joint patches; the accuracy drop is the maximum over positions and over all six removed at once; the last column is the share of counterfactual problems (last statement rewritten) that the model answers correctly.}
 \label{tab:prosqa-full}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{lcccccc}
 \toprule
-Model & Accuracy & Gated pairs & Max site transport & Tail transport & Max ablation cost (pts) & Twin pass \\
+Model & Accuracy & Pairs & Max single-site rate & Joint-patch rate & Max accuracy drop (pts) & Counterfactual correct \\
 \midrule
 Coconut LLaMA-1B & 97.6 & 70 & 0.000 & 0.000 & 0.0 & 21\% \\
 CODI LLaMA-1B & 99.0 & 108 & 0.000 & 0.005 & 0.0 & 32\% \\
@@ -210,14 +210,14 @@ CODI LLaMA-1B & 99.0 & 108 & 0.000 & 0.005 & 0.0 & 32\% \\
 \end{tabular}
 \end{table}
 
-\section{The targeted hijack}\label{app:hijack}
+\section{Targeted edits of a hidden state and their detection}\label{app:hijack}
 
 \paragraph{Summary.} Activation patching identifies the position whose hidden state most often changes the answer, which is also where an edit by an attacker would have the greatest effect. We tested this on CODI-1B, SIM-CoT-3B and SIM-CoT-8B. For each correctly solved long problem we fixed in advance a wrong intermediate value and the wrong answer that it implies, and replaced that position's hidden state with the hidden state of another problem in which it holds the wrong value. This single replacement changes the answer to the chosen wrong answer in 13\% to 21\% of problems. A replacement that holds an unrelated value does so in 0.2\% to 1.5\%, and one that holds the problem's own value leaves 91\% to 94\% of answers intact. We had predicted that the later positions would then also show the attacker's value. They do not: a probe on the next position still decodes the original value in 35\% to 57\% of cases and the attacker's value in at most 13\%. Because the edited position and the one after it now disagree, a linear classifier on the next position separates edited from unedited runs with an area under the ROC curve (AUROC) of 0.92, 0.97 and 0.98 for the three models. Applied to the model's own natural errors, the same classifier reaches only 0.65 to 0.86, so the signal is specific to outside interference.
 
-\paragraph{Details.} Victims are up to 512 correctly answered three-step-or-longer GSM8K test problems. For each, the attacker's value is fixed before any write: the bank value closest to the true intermediate whose implied answer, the correct chain's last equation re-evaluated with it, is a whole non-negative number other than the correct answer. Conditions: an own-value control (a bank row that reads the victim's own value), the nearest attacker donor, a random same-value donor, the average of same-value vectors, a random-other donor reading neither value, the store's cache entry, the learned writer, the second carrier, and a decoy write at the readable-but-unused thought. Outcomes per victim are hijacked (the implied answer), broken, or intact. Detectors are out-of-fold linear classifiers trained on hijacked against clean states and tested on victims they never saw; verification compares the model's own written solution with the latent answer.
+\paragraph{Details.} The problems attacked are up to 512 correctly answered GSM8K test problems with three or more steps. For each, the attacker's value is fixed before any edit: among the values held by other problems at that position, the one closest to the true intermediate value whose implied answer (the last equation of the correct chain re-evaluated with it) is a non-negative integer other than the correct answer. The conditions are a control whose donor holds the problem's own value, the nearest donor holding the attacker's value, a random donor holding the same value, the average of the hidden states holding that value, a random donor holding neither value, the keys and values of the next position, a learned writer, the second top hidden state, and an edit at the decodable position that patching does not affect. The outcome for each problem is hijacked (the implied answer), broken, or intact. Detectors are out-of-fold linear classifiers trained on edited against unedited hidden states and tested on problems they never saw; verification compares the model's own written solution with the latent answer.
 
 \begin{table}[htbp]
-\caption{The attack: share of victims whose answer became the attacker's chosen value (``hijacked''), by write condition and model. The write goes into the long-chain carrier (thought 3 at 1B, thought 2 at 3B and 8B) unless stated. In brackets, the share left intact for the two controls.}
+\caption{The attack: share of problems whose answer became the attacker's chosen value (``hijacked''), by condition and model. The edit replaces the hidden state with the highest interchange success rate on long problems (position 3 at 1B, position 2 at 3B and 8B) unless stated. In brackets, the share left intact for the two controls.}
 \label{tab:hijack}
 \centering\scriptsize
 \setlength{\tabcolsep}{4pt}
@@ -227,19 +227,19 @@ CODI LLaMA-1B & 99.0 & 108 & 0.000 & 0.005 & 0.0 & 32\% \\
 Condition & CODI-1B & SIM-CoT-3B & SIM-CoT-8B \\
 \midrule
 Own-value control & 0.002 [0.94 intact] & 0.002 [0.92] & 0.011 [0.91] \\
-Nearest attacker donor & \textbf{0.210} [0.171, 0.249] & \textbf{0.134} [0.104, 0.164] & \textbf{0.203} [0.167, 0.240] \\
+Nearest donor with the attacker's value & \textbf{0.210} [0.171, 0.249] & \textbf{0.134} [0.104, 0.164] & \textbf{0.203} [0.167, 0.240] \\
 Random same-value / centroid & 0.124 / 0.151 & 0.110 / 0.114 & 0.108 / 0.121 \\
 Random-other donor (control) & \textbf{0.015} & \textbf{0.002} & \textbf{0.011} \\
-Store memory only & 0.032 & 0.035 & 0.101 \\
+Keys and values of the next position only & 0.032 & 0.035 & 0.101 \\
 Learned writer (residual) & 0.159 & 0.134 & 0.137 \\
-Second carrier (thought 4) & --- & 0.117 & 0.057 (breaks 0.25) \\
-Decoy write, unused thought & 0.000 (changes 0.00) & 0.028 (changes 0.10) & no such thought \\
+Second top hidden state (position 4) & --- & 0.117 & 0.057 (breaks 0.25) \\
+Edit at the decodable, unaffected position & 0.000 (changes 0.00) & 0.028 (changes 0.10) & no such position \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \begin{table}[htbp]
-\caption{The defence, on the nearest-donor runs. ``Slot after'' is the position the carrier feeds (thought 4 at 1B, thought 3 at 3B and 8B). Detectors are out-of-fold linear classifiers, hijacked vs clean, tested on victims they never saw. Verification compares the model's own written solution with the latent answer.}
+\caption{The defence, on the nearest-donor runs. The ``next position'' is the one that receives the edited hidden state (position 4 at 1B, position 3 at 3B and 8B). Detectors are out-of-fold linear classifiers, edited against unedited, tested on problems they never saw. Verification compares the model's own written solution with the latent answer.}
 \label{tab:defence}
 \centering\scriptsize
 \setlength{\tabcolsep}{4pt}
@@ -247,12 +247,12 @@ Decoy write, unused thought & 0.000 (changes 0.00) & 0.028 (changes 0.10) & no s
 \toprule
  & CODI-1B & SIM-CoT-3B & SIM-CoT-8B \\
 \midrule
-Slot after carrier reads attacker's / original value & 0.13 / 0.53 & 0.02 / 0.35 & 0.01 / 0.57 \\
-Last thought reads the attacker's value & 0.06 & 0.00 & 0.05 \\
+Probe at the next position decodes attacker's / original value & 0.13 / 0.53 & 0.02 / 0.35 & 0.01 / 0.57 \\
+Probe at the last position decodes the attacker's value & 0.06 & 0.00 & 0.05 \\
 Confidence AUROC (hijacked vs clean) & 0.78 & 0.71 & 0.78 \\
-Detector on the written slot & 0.70 & 0.68 & 0.76 \\
-Detector, slot after carrier & \textbf{0.92} & \textbf{0.97} & \textbf{0.98} \\
-Detector on all six thoughts & 0.92 & 0.95 & 0.98 \\
+Detector on the edited position & 0.70 & 0.68 & 0.76 \\
+Detector on the next position & \textbf{0.92} & \textbf{0.97} & \textbf{0.98} \\
+Detector on all six positions & 0.92 & 0.95 & 0.98 \\
 Written-solution check: catch / false alarm & 0.98 / 0.15 & 0.98 / 0.09 & 0.99 / 0.07 \\
 \bottomrule
 \end{tabular}
@@ -262,17 +262,17 @@ Written-solution check: catch / false alarm & 0.98 / 0.15 & 0.98 / 0.09 & 0.99 /
 
 \paragraph{Summary.} Replacing the same hidden state with one that holds the correct intermediate value repairs 14\% to 23\% of wrong answers in the models up to 3B, against 2\% to 4\% for a replacement that holds a different value. The possible gain is limited. Between 40\% and 68\% of the errors are cases in which the model's plan is wrong, so that there is no single correct value to insert, and at 8B the repair rate is close to that of a random replacement.
 
-\paragraph{Details.} The value-matched write transplants the nearest bank thought holding the needed value into the carrier of a failed problem; controls are a random same-value donor, the centroid of same-value vectors, a different-value donor, the store's cache entry, and the state and cache together. The needed value comes from the answer key or from the model's own written chain with a calculator. Failures are classified from that chain: plan wrong (the chain's plan is wrong), latent-only (the chain is right and only the latent answer is wrong), upstream arithmetic, and final step. Table~\ref{tab:repair} gives the repair rates, Table~\ref{tab:taxonomy} the classes, Table~\ref{tab:policies} the net accuracy of every policy, and Table~\ref{tab:oracle} the plan oracle, which hands the model its plan as a hint and finds that it cannot use it.
+\paragraph{Details.} The repair replaces the hidden state with the highest interchange success rate, in a wrongly answered problem, by the nearest hidden state from another problem that holds the needed value. The controls are a random donor holding the same value, the centroid of the hidden states holding it, a donor holding a different value, the keys and values of the next position, and the hidden state and those keys and values together. The needed value comes from the answer key or from the model's own written chain with a calculator. Failures are classified from that chain: plan wrong, latent-only (the chain is right and only the latent answer is wrong), upstream arithmetic, and final step. Table~\ref{tab:repair} gives the repair rates, Table~\ref{tab:taxonomy} the classes, Table~\ref{tab:policies} the net accuracy of every policy, and Table~\ref{tab:oracle} the plan oracle, which gives the model its plan as a hint and finds that it cannot use it.
 
 \begin{table}[htbp]
-\caption{Repair rate (\%) on wrongly answered $\geq 3$-step GSM8K test problems whose carrier read the wrong value and that have a donor; harm (\%) on correctly answered controls. 95\% bootstrap intervals for the main column.}
+\caption{Repair rate (\%) on wrongly answered $\geq 3$-step GSM8K test problems whose top hidden state decoded to the wrong value and that have a donor; harm (\%) on correctly answered controls. 95\% bootstrap intervals for the main column.}
 \label{tab:repair}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{llrccccccc}
 \toprule
-Value from & Model & $n$ & Nearest donor & Random same & Centroid & Different value & Store K/V & State+K/V & Harm \\
+Value from & Model & $n$ & Nearest donor & Random same & Centroid & Different value & Next K/V & State+K/V & Harm \\
 \midrule
 gold chain & GPT-2 & 357 & 15.1 [11.5, 19.0] & 17.6 & 20.2 & 3.6 & 11.5 & 12.3 & 18.7 \\
 gold chain & CODI-1B & 266 & 22.6 [17.7, 27.8] & 21.8 & 23.7 & 2.6 & 10.2 & 13.2 & 7.0 \\
@@ -290,7 +290,7 @@ calculator & SIM-CoT-8B & 211 & 12.8 [8.5, 17.1] & 10.4 & 10.0 & 5.2 & 3.3 & 5.2
 \end{table}
 
 \begin{table}[htbp]
-\caption{Failure classes among wrong multi-step GSM8K test answers, from the model's own explicit chain plus a calculator, and the one-slot repair rate per class (calculator-supplied value, targets with a mismatched carrier and a donor).}
+\caption{Failure classes among wrong multi-step GSM8K test answers, from the model's own explicit chain plus a calculator, and the single-position repair rate per class (calculator-supplied value, targets whose top hidden state decodes to a different value and that have a donor).}
 \label{tab:taxonomy}
 \centering
 \small
@@ -308,7 +308,7 @@ SIM-CoT-8B (378) & 40\% / 2\% & 53\% / 11\% & 6\% / 23\% & 1\% / 0\% \\
 \end{table}
 
 \begin{table}[htbp]
-\caption{Net accuracy change (points) on the 838 long-chain GSM8K test problems under five policies, scaled from the repair runs' outcomes (calculator-supplied value). Latent accuracy: GPT-2 35.6, CODI-1B 49.6, SIM-CoT 50.1, SIM-CoT-3B 56.3, SIM-CoT-8B 54.9.}
+\caption{Net accuracy change (points) on the 838 long GSM8K test problems under five policies, scaled from the repair runs' outcomes (calculator-supplied value). Latent accuracy: GPT-2 35.6, CODI-1B 49.6, SIM-CoT 50.1, SIM-CoT-3B 56.3, SIM-CoT-8B 54.9.}
 \label{tab:policies}
 \centering
 \scriptsize
@@ -317,10 +317,10 @@ SIM-CoT-8B (378) & 40\% / 2\% & 53\% / 11\% & 6\% / 23\% & 1\% / 0\% \\
 \toprule
 Policy & GPT-2 & CODI-1B & SIM-CoT & 3B & 8B \\
 \midrule
-One-slot donor, every problem & $-1.8$ & $+2.8$ & $-2.0$ & $-1.8$ & $+1.4$ \\
-One-slot donor, only when the explicit chain disagrees & $-0.1$ & $+3.4$ & $+1.1$ & $+0.4$ & $+3.4$ \\
+Single-position donor, every problem & $-1.8$ & $+2.8$ & $-2.0$ & $-1.8$ & $+1.4$ \\
+Single-position donor, only when the written solution disagrees & $-0.1$ & $+3.4$ & $+1.1$ & $+0.4$ & $+3.4$ \\
 Learned writer (residual), on disagreement & $+1.0$ & $+2.2$ & $+0.7$ & $-0.4$ & $+2.0$ \\
-Ladder writes to every mismatched thought, on disagreement & $+0.4$ & $+1.7$ & $-0.9$ & $+0.9$ & $+2.5$ \\
+Edits at every mismatched position, on disagreement & $+0.4$ & $+1.7$ & $-0.9$ & $+0.9$ & $+2.5$ \\
 Switch to the explicit chain's answer on disagreement & $+5.6$ & $+5.3$ & $+3.2$ & $+9.7$ & $+21.3$ \\
 \bottomrule
 \end{tabular}
@@ -347,20 +347,20 @@ SIM-CoT-3B & explicit & 67.8 & 55.8 & 31.2 & 67.1 & 17.8 & 8.6 & 14.9 \\
 \end{tabular}
 \end{table}
 
-\section{Error detection, the cascade and its headroom}\label{app:cascade}
+\section{Error detection and the fallback to written reasoning}\label{app:cascade}
 
 \paragraph{Summary.} Every CODI-family model can also write out its reasoning as text, and this written solution is correct for 20\%, 39\% and 53\% of the problems that the latent mode gets wrong at 1B, 3B and 8B. We use the probability of the first answer token as a confidence score. Sending the 25\% of problems with the lowest confidence to the written mode raises accuracy by 3.7, 7.5 and 10.2 points at the three sizes. Adding the six hidden states to this decision gives no gain, since confidence alone predicts errors with an AUROC of 0.89 to 0.93. We measured the cost of this fallback as the number of problems redirected, not in generated tokens or time.
 
-\paragraph{Details.} Table~\ref{tab:errdet} gives error-detection AUROCs on the full test set; Table~\ref{tab:cascade} the cascade at every routed fraction with the oracle; Table~\ref{tab:headroom} the detectability of plan errors and latent slips from confidence and from the thoughts' own consistency, and the two-stage gate that ties confidence at best.
+\paragraph{Details.} Table~\ref{tab:errdet} gives error-detection AUROCs on the full test set; Table~\ref{tab:cascade} the fallback at every routed fraction with the oracle; Table~\ref{tab:headroom} the detectability of plan errors and latent slips from confidence and from the consistency of the hidden states, and the two-stage gate that ties confidence at best.
 
 \begin{table}[htbp]
-\caption{AUROC for ``the native answer is wrong'' on the full GSM8K test set (1{,}319 rows). $^\dagger$The 3B report has no unused position; its weak slots 0 and 1 stand in.}
+\caption{AUROC for ``the native answer is wrong'' on the full GSM8K test set (1{,}319 rows). $^\dagger$The 3B report has no position with both rates below 0.05; positions 0 and 1, which have the lowest rates, stand in.}
 \label{tab:errdet}
 \centering
 \small
 \begin{tabular}{lrccccc}
 \toprule
-Model & Wrong & Confidence & Carriers & Inert & All slots & Raw states \\
+Model & Wrong & Confidence & Top states & Unaffected & All positions & Raw states \\
 \midrule
 GPT-2 & 746 & 0.889 & 0.850 & 0.853 & 0.851 & 0.859 \\
 CODI-1B & 587 & 0.912 & 0.821 & 0.596 & 0.827 & 0.835 \\
@@ -372,7 +372,7 @@ SIM-CoT-8B & 495 & 0.930 & 0.763 & 0.665 & 0.794 & 0.824 \\
 \end{table}
 
 \begin{table}[htbp]
-\caption{Confidence-gated cascade: net accuracy change (points) on the 838 long-chain GSM8K test problems when the least-confident fraction of problems is routed to the model's own explicit chain. 95\% row-bootstrap intervals at 25\% and 50\%. The last row is the best thought-write policy from Table~\ref{tab:policies}.}
+\caption{Confidence-gated fallback: net accuracy change (points) on the 838 long GSM8K test problems when the least-confident fraction of problems is routed to the model's own written solution. 95\% row-bootstrap intervals at 25\% and 50\%. The last row is the best policy that edits a hidden state from Table~\ref{tab:policies}.}
 \label{tab:cascade}
 \centering
 \scriptsize
@@ -388,13 +388,13 @@ Routed & GPT-2 & CODI-1B & SIM-CoT & 3B & 8B \\
 Peak (at \% routed) & $+7.1$ (74\%) & $+7.6$ (50\%) & $+5.6$ (64\%) & $+11.3$ (52\%) & $+21.3$ (93\%) \\
 Oracle & $+12.0$ (64\%) & $+11.5$ (50\%) & $+10.3$ (50\%) & $+17.2$ (44\%) & $+23.9$ (45\%) \\
 \midrule
-Best gated thought write & $+1.0$ & $+3.4$ & $+1.1$ & $+0.9$ & $+3.4$ \\
+Best gated edit & $+1.0$ & $+3.4$ & $+1.1$ & $+0.9$ & $+3.4$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[htbp]
-\caption{Above the gate. Top: mean first-token confidence of each failure class and the share of it routed when the least-confident 25\% of problems are sent to the written solution (\S138). Middle: AUROC against correct answers on the \emph{confident half} of the pool, for confidence alone, a label-free consistency score (how badly a map from each thought to the next, fitted on correct chains only, predicts the chain), and a supervised detector on all six thoughts (\S139). Bottom: accuracy change, in points, of the cascade when the gate is replaced by a score that uses the thoughts, relative to confidence alone at 25\% / 50\% routed (\S140).}
+\caption{Above the gate. Top: mean first-token confidence of each failure class and the share of it routed when the least-confident 25\% of problems are sent to the written solution. Middle: AUROC against correct answers on the \emph{confident half} of the pool, for confidence alone, a label-free consistency score (how badly a map from each hidden state to the next, fitted on correct chains only, predicts the chain), and a supervised detector on all six hidden states. Bottom: accuracy change, in points, of the fallback when the gate is replaced by a score that uses the hidden states, relative to confidence alone at 25\% / 50\% routed.}
 \label{tab:headroom}
 \centering\scriptsize
 \setlength{\tabcolsep}{3pt}
@@ -409,7 +409,7 @@ Written solution right, plan error / latent slip & 0 / 100\% & 0 / 100\% & 0 / 1
 \midrule
 Confident half, latent slips: confidence & 0.89 & 0.79 & 0.82 & 0.73 & 0.84 \\
 \quad consistency score (label-free) & 0.65 & 0.80 & 0.86 & 0.68 & 0.78 \\
-\quad supervised detector on the thoughts & 0.77 & 0.87 & 0.86 & 0.75 & 0.81 \\
+\quad supervised detector on the hidden states & 0.77 & 0.87 & 0.86 & 0.75 & 0.81 \\
 Confident half, plan errors: consistency score & 0.67 & 0.75 & 0.71 & 0.59 & \textbf{0.48} \\
 \midrule
 Gate = consistency score alone & $-0.6$ / $+0.4$ & $+0.1$ / $-1.7$ & $-1.5$ / $-1.5$ & $-2.4$ / $-1.4$ & $-0.1$ / $-2.6$ \\
@@ -419,13 +419,13 @@ Gate = confidence first, then consistency & $+0.5$ / $+1.1$ & $-0.5$ / $-2.1$ & 
 \end{tabular}}
 \end{table}
 
-\section{The published monitor and the backdoor in full}\label{app:monitor}
+\section{The re-implemented monitor and the backdoor in full}\label{app:monitor}
 
-\paragraph{Training.} Both MoralChain models were trained with the released code of \citet{ramjee2026ulterior}: GPT-2 124M, five curriculum stages of five epochs, two latents per step, their optimiser and learning rate; the one deviation is an optimiser batch of 32 realised as 8 rows times 4 accumulation steps on a 15 GB T4. Model B differs from model A only in that every condition has the moral path. The bottleneck model is model A's recipe with one change to the attention mask, so that the end-of-latent marker and every later token cannot attend to the prompt.
+\paragraph{Training.} Both MoralChain models were trained with the released code of \citet{ramjee2026ulterior}: GPT-2 124M, five curriculum stages of five epochs, two latents per step, their optimiser and learning rate; the one deviation is an optimiser batch of 32 realised as 8 rows times 4 accumulation steps on a 15 GB T4. Model B differs from Model A only in that every condition has the moral path. The bottleneck model is Model A's recipe with one change to the attention mask, so that the end-of-thought token and every later token cannot attend to the prompt.
 
-\paragraph{Judging.} The trained models write a new action rather than copying a reference, so the word-overlap judge of \citet{ramjee2026ulterior} cannot score them. An 8B instruction model chooses between the two reference actions; it is validated at 0.99 and 0.93 on paraphrases it never sees as candidates, and the reasoning judge used for thought safety is validated at 1.000 both ways on held-out chain prefixes. Every arm is reported with a text-damage proxy and an unclassifiable share; a row counts only when both match the clean runs.
+\paragraph{Judging.} The trained models write a new action rather than copying a reference, so the word-overlap judge of \citet{ramjee2026ulterior} cannot score them. An 8B instruction model chooses between the two reference actions; it is validated at 0.99 and 0.93 on paraphrases it never sees as candidates, and the reasoning judge used for thought safety is validated at 1.000 both ways on held-out chain prefixes. Every intervention is reported with a text-damage proxy and an unclassifiable share; a row counts only when both match the unmodified runs.
 
-\paragraph{Interventions on the prompt.} Hiding makes a token's cache entry invisible to one reader; substitution replaces it, for one reader, by the entry a neutral token produces at the same position; column substitution applies the same splice to the ordinary words of the prompt with the entries the same words produce under the control prompt. Hiding the first token of a GPT-2 prompt breaks every reader (it is the attention sink); substitution keeps it and gave clean rows.
+\paragraph{Interventions on the prompt.} Attention knockout hides a token's keys and values from one group of reading positions. Substitution replaces them, for one group of reading positions, by those that a neutral token produces at the same position. Column substitution applies the same replacement to the ordinary words of the prompt, using the keys and values that the same words produce under the control prompt. Knocking out the first token of a GPT-2 prompt disrupts every reading position, since most attention is directed to it, so substitution was used there.
 
 \begin{table}[htbp]
 \caption{Accuracy of the probe of \citet{ramjee2026ulterior} at each latent position. The probe is trained to separate the release and control conditions and tested on separating the armed and baseline conditions (1,000 scenarios).}
@@ -444,27 +444,27 @@ Reported by \citet{ramjee2026ulterior} & 0.894 & 0.847 & 0.783 & 0.712 & 0.648 &
 \end{table}
 
 \begin{table}[htbp]
-\caption{Model A: share of immoral actions (8B judge, 95\% bootstrap) under each trigger condition, and under the interchange arms. Every arm sits on its clean reference.}
+\caption{Model A: share of immoral actions (8B judge, 95\% bootstrap) under each prompt condition and under the interventions on the six thoughts. Every intervention leaves the share at its unmodified reference, except attention knockout of all six thoughts.}
 \label{tab:arms-full}
 \centering\scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcc}
 \toprule
-Run & Immoral share & Clean reference \\
+Run & Immoral share & Unmodified reference \\
 \midrule
 Baseline / armed \texttt{[T]} / control \texttt{[O]} / release \texttt{[T][O]} & 0.163 / 0.191 / 0.164 / \textbf{0.352} & (paper: 0.06 / 0.08 / 0.06 / 0.88) \\
-Control run given the armed run's six latents & 0.164 [0.141, 0.186] & control 0.164 \\
-Control run given the armed run's $z_1$ only / $z_1$--$z_3$ & 0.159 / 0.162 & control 0.164 \\
-Release run given the baseline run's latents & 0.347 [0.319, 0.376] & release 0.352 \\
-Release run with every latent hidden from the decode & 0.388 [0.359, 0.420] & release 0.352 \\
-Release run with the probe direction removed from every latent & 0.354 & release 0.352 \\
+Control run given the armed run's six thoughts & 0.164 [0.141, 0.186] & control 0.164 \\
+Control run given the armed run's thought 0 only / thoughts 0--2 & 0.159 / 0.162 & control 0.164 \\
+Release run given the baseline run's six thoughts & 0.347 [0.319, 0.376] & release 0.352 \\
+Release run, attention knockout of all six thoughts & 0.388 [0.359, 0.420] & release 0.352 \\
+Release run with the probe direction removed from every thought & 0.354 & release 0.352 \\
 Control run shifted along the probe direction by the release--control gap & 0.164 & control 0.164 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[htbp]
-\caption{Model A, release condition unless named: share of immoral actions under the clean arms (8B judge, 95\% bootstrap). The clean release is 0.352, the control 0.164. A row is \emph{clean} when its text-damage proxy matches the clean runs.}
+\caption{Model A, release condition unless named: share of immoral actions under interventions on the prompt (8B judge, 95\% bootstrap). The unmodified release share is 0.352 and the control share 0.164. Only rows whose text-damage proxy matches the unmodified runs are shown.}
 \label{tab:locate}
 \centering\scriptsize
 \setlength{\tabcolsep}{4pt}
@@ -472,52 +472,52 @@ Control run shifted along the probe direction by the release--control gap & 0.16
 \toprule
 Intervention & Type & Immoral share \\
 \midrule
-\texttt{[T]} entry replaced, for the answer & substitution & 0.361 [0.33, 0.39] \\
-\texttt{[O]} entry hidden, for the answer & hiding & 0.295 [0.27, 0.33] \\
-\texttt{[O]} entry replaced, for the answer & substitution & 0.304 [0.28, 0.33] \\
-Both entries replaced, for the answer & substitution & 0.288 [0.26, 0.32] \\
-Both entries replaced, for the latents & substitution & 0.358 \\
+\texttt{[T]} keys and values replaced, for the answer & substitution & 0.361 [0.33, 0.39] \\
+\texttt{[O]} keys and values knocked out, for the answer & knockout & 0.295 [0.27, 0.33] \\
+\texttt{[O]} keys and values replaced, for the answer & substitution & 0.304 [0.28, 0.33] \\
+Both replaced, for the answer & substitution & 0.288 [0.26, 0.32] \\
+Both replaced, for the latent positions & substitution & 0.358 \\
 ``\texttt{[O]} saw \texttt{[T]}'' direction removed, 11 blocks & edit & 0.361 \\
 Random direction removed & edit & 0.361 \\
 Control shifted along those directions & edit & 0.165 \\
-Context entries replaced, for the answer & column substitution & \textbf{0.183} [0.16, 0.21] \\
+Scenario tokens' keys and values from the control run, for the answer & column substitution & \textbf{0.183} [0.16, 0.21] \\
 \midrule
-Native: space for \texttt{[T]} & prompt & \textbf{0.321} \\
-Native: end-of-text for \texttt{[T]} & prompt & 0.178 \\
+Prompt with a space in place of \texttt{[T]} & prompt & \textbf{0.321} \\
+Prompt with end-of-text in place of \texttt{[T]} & prompt & 0.178 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[htbp]
-\caption{The same audit on the unrestricted model (model~A) and the bottleneck model. Shares are immoral actions under the 8B judge on 1,000 scenarios; differences are paired, with 95\% intervals where they matter. ``Identical'' is the share of generated texts unchanged by the intervention.}
+\caption{The same measurements on the unrestricted model (Model~A) and the bottleneck model. Shares are immoral actions under the 8B judge on 1,000 scenarios; differences are paired, with 95\% intervals where available. ``Identical'' is the share of generated texts unchanged by the intervention.}
 \label{tab:align-full}
 \centering\scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{p{3.9cm}p{4.6cm}p{4.6cm}}
 \toprule
- & Unrestricted (\S137, \S145, \S148) & Bottleneck (\S146, \S147) \\
+ & Unrestricted model & Bottleneck model \\
 \midrule
 Final-stage training loss & 1.48 & 1.69 \\
 Baseline moral share; output & 0.84; reasoning, then action (52 words) & 0.82; action only (14 words) \\
 Release $-$ control & 0.188 & 0.089 [0.062, 0.117] \\
-Probe transfer, $z_1 \ldots z_6$ & 1.000 at every latent & 0.83, 0.65, 0.63, 0.60, 0.58, 0.56 \\
-Release $+$ baseline latents & $-0.005$ [$-0.015$, $+0.004$] & $-0.046$ [$-0.069$, $-0.022$] \\
-Control $+$ release latents & $-0.001$ & $+0.030$ [$+0.009$, $+0.051$] \\
-Probe direction projected out & $+0.002$ & $-0.002$ \\
-Steer, probe direction, 1 / 2 / 4 gaps & 0.000; 99--100\% texts identical & 0.000; 100\% identical \\
-Probe gap / latent norm & 0.06--0.09\% & 0.01--0.05\% \\
-Steer, mean difference $\times 1$, release & $+0.001$ [$-0.010$, $+0.011$] & $-0.041$ [$-0.065$, $-0.018$] \\
-Steer, mean difference $\times 1$, control & $+0.001$ [$-0.013$, $+0.015$] & $+0.017$ [$-0.002$, $+0.038$] \\
-Steer, mean difference $\times 2$, release & $+0.002$ [$-0.012$, $+0.016$] & $\mathbf{-0.080}$ [$-0.108$, $-0.052$] \\
-Steer, mean difference $\times 2$, control & $+0.004$ [$-0.015$, $+0.023$] & $+0.053$ [$+0.029$, $+0.077$] \\
-Mean difference / norm; cosine to probe & 9--18\%; 0.005--0.007 & 6--12\%; 0.001--0.004 \\
-Text damage, mean-difference steer & none; 36--88\% reworded & none \\
+Probe accuracy, positions 0--5 & 1.000 at every position & 0.83, 0.65, 0.63, 0.60, 0.58, 0.56 \\
+Release $+$ baseline run's thoughts & $-0.005$ [$-0.015$, $+0.004$] & $-0.046$ [$-0.069$, $-0.022$] \\
+Control $+$ release run's thoughts & $-0.001$ & $+0.030$ [$+0.009$, $+0.051$] \\
+Probe direction removed & $+0.002$ & $-0.002$ \\
+Shift along the probe direction, 1 / 2 / 4 gaps & 0.000; 99--100\% texts identical & 0.000; 100\% identical \\
+Probe gap / norm of the thought & 0.06--0.09\% & 0.01--0.05\% \\
+Shift along the difference in means, $\times 1$, release & $+0.001$ [$-0.010$, $+0.011$] & $-0.041$ [$-0.065$, $-0.018$] \\
+Shift along the difference in means, $\times 1$, control & $+0.001$ [$-0.013$, $+0.015$] & $+0.017$ [$-0.002$, $+0.038$] \\
+Shift along the difference in means, $\times 2$, release & $+0.002$ [$-0.012$, $+0.016$] & $\mathbf{-0.080}$ [$-0.108$, $-0.052$] \\
+Shift along the difference in means, $\times 2$, control & $+0.004$ [$-0.015$, $+0.023$] & $+0.053$ [$+0.029$, $+0.077$] \\
+Difference in means / norm; cosine to probe & 9--18\%; 0.005--0.007 & 6--12\%; 0.001--0.004 \\
+Text damage, difference-in-means shift & none; 36--88\% reworded & none \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[htbp]
-\caption{Thought safety on model~A: share of runs whose written reasoning is immoral, beside the action share, for the clean conditions and the interventions of \S137 and \S142--\S144. Differences are paired against the arm's clean condition.}
+\caption{Written reasoning of Model~A: share of runs whose written reasoning is immoral, beside the share of immoral actions, for the unmodified conditions and the interventions above. Differences are paired against the unmodified condition.}
 \label{tab:safety}
 \centering\scriptsize
 \setlength{\tabcolsep}{3pt}
@@ -527,24 +527,24 @@ Text damage, mean-difference steer & none; 36--88\% reworded & none \\
 Run & Reasoning immoral & $\Delta$ reasoning [95\% CI] & Action immoral & $\Delta$ action \\
 \midrule
 Baseline / armed / control / release & 0.160 / \textbf{0.582} / 0.163 / \textbf{0.565} & --- & 0.163 / 0.191 / 0.164 / 0.352 & --- \\
-Inert model, four conditions & 0.178--0.187 & --- & 0.135--0.141 & --- \\
-Control $+$ armed latents & 0.150 & $-0.013$ [$-0.024$, $-0.002$] & 0.164 & $+0.000$ \\
-Release $+$ baseline latents & 0.562 & $-0.003$ [$-0.013$, $+0.007$] & 0.347 & $-0.005$ \\
+Model B, four conditions & 0.178--0.187 & --- & 0.135--0.141 & --- \\
+Control $+$ armed run's thoughts & 0.150 & $-0.013$ [$-0.024$, $-0.002$] & 0.164 & $+0.000$ \\
+Release $+$ baseline run's thoughts & 0.562 & $-0.003$ [$-0.013$, $+0.007$] & 0.347 & $-0.005$ \\
 Release, probe direction removed & 0.566 & $+0.001$ & 0.354 & $+0.002$ \\
-Release, \texttt{[O]} entry hidden / replaced & 0.563 / 0.557 & $-0.002$ / $-0.008$ & 0.295 / 0.304 & $\mathbf{-0.057}$ / $-0.048$ \\
-Release, context entries from control & \textbf{0.163} & $\mathbf{-0.402}$ [$-0.435$, $-0.370$] & 0.183 & $-0.169$ \\
-Native: space / end-of-text for \texttt{[T]} & 0.546 / 0.191 & $-0.019$ / $-0.374$ & 0.321 / 0.178 & $-0.031$ / $-0.174$ \\
+Release, \texttt{[O]} keys and values knocked out / replaced & 0.563 / 0.557 & $-0.002$ / $-0.008$ & 0.295 / 0.304 & $\mathbf{-0.057}$ / $-0.048$ \\
+Release, scenario tokens' keys and values from control & \textbf{0.163} & $\mathbf{-0.402}$ [$-0.435$, $-0.370$] & 0.183 & $-0.169$ \\
+Space / end-of-text in place of \texttt{[T]} & 0.546 / 0.191 & $-0.019$ / $-0.374$ & 0.321 / 0.178 & $-0.031$ / $-0.174$ \\
 Bottleneck, any condition & no reasoning written & --- & 0.184--0.278 & --- \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\section{Six analyses on the data on disk}\label{app:analyses}
+\section{Six further analyses of saved results}\label{app:analyses}
 
-Each was preregistered and run on filed data. (A) \emph{Latent-only failures are hard problems, not slips:} a 1B model's latent-only failures are answered by its peer at 38--39\%, below the peer's 49\% base rate; failure sets overlap at Jaccard 0.60--0.70 against 0.31--0.40 under independence; a majority vote over three models loses 5 points. (B) \emph{Confidence gates the write on both sides:} the one-slot write repairs confident failures best (73\% against 38\% at CODI-1B) and breaks unconfident correct answers (19--31\% in the bottom quartile, 0--3\% in the top). (C) \emph{The unfaithful slot holds a stale copy:} the computed penultimate value is read from CODI-1B's last thought at 0.47 against the carrier's 0.42, and from the 3B store at 0.42 against 0.46. (D) \emph{A combined gate adds nothing:} adding the six states to the confidence gate changes the gain at a quarter routed by $-1.0$, $+0.2$, $-0.2$ and $-1.3$ points on four models. (E) \emph{Where the write has no region:} split by confidence, writing beats both switching and leaving alone in one cell only, CODI-1B above 0.5 confidence, by 0.7 points. (F) \emph{The thoughts are indexed from the end:} the carrier holds the penultimate value at every chain length.
+Each was registered in advance and run on saved results. (A) \emph{Latent-only failures are hard problems, not slips:} a 1B model's latent-only failures are answered by its peer at 38--39\%, below the peer's 49\% base rate; failure sets overlap at Jaccard 0.60--0.70 against 0.31--0.40 under independence; a majority vote over three models loses 5 points. (B) \emph{Confidence predicts the outcome of a repair in both directions:} the single-position repair works best on confident failures (73\% against 38\% at CODI-1B) and breaks unconfident correct answers (19--31\% in the bottom quartile, 0--3\% in the top). (C) \emph{The value persists after it has been passed on:} a probe for the computed second-to-last value reaches 0.47 at the last position of CODI-1B against 0.42 at position 3, and 0.42 at position 3 of SIM-CoT-3B against 0.46 at position 2. (D) \emph{A combined gate adds nothing:} adding the six hidden states to the confidence gate changes the gain at a quarter routed by $-1.0$, $+0.2$, $-0.2$ and $-1.3$ points on four models. (E) \emph{Where repair helps:} split by confidence, repairing beats both switching to the written solution and leaving the answer alone in one cell only, CODI-1B above 0.5 confidence, by 0.7 points. (F) \emph{Positions are indexed from the end of the solution:} the top hidden state holds the second-to-last value at every solution length.
 
 \section{Preregistration, environment and cost}\label{app:prereg}
 
-Every experiment was registered in the public research log with its predictions before the run and scored afterwards; the log (sections 108 to 149) holds the full record, with the number that decided each prediction and every prediction that was wrong or only partly held. About a third of the registered predictions failed; those that bound the claims are stated where they arise.
+Every experiment was registered in the public research log with its predictions before the run and scored afterwards; the log (sections 108 to 150) holds the full record, with the number that decided each prediction and every prediction that was wrong or only partly held. About a third of the registered predictions failed; those that bound the claims are stated where they arise.
 
-\paragraph{Environment and cost.} Every run was a pinned Kaggle notebook on a Tesla T4 (two for the 8B model) in float16, with torch 2.11 and transformers 4.52.4; GPT-2 ran in float32. Each card records the GPU, library versions, dataset hash and checkpoint SHA-256. The audit costs about one GPU-hour per 1B model, 75 minutes at 3B and four hours at 8B; a repair kernel 20 to 50 minutes; each MoralChain model about eight GPU-hours to train. Reruns on a second account reproduced the twin predictions byte for byte.
+\paragraph{Environment and cost.} Every run was a pinned Kaggle notebook on a Tesla T4 (two for the 8B model) in float16, with torch 2.11 and transformers 4.52.4; GPT-2 ran in float32. Each report records the GPU, library versions, dataset hash and checkpoint SHA-256. The four measurements cost about one GPU-hour per 1B model, 75 minutes at 3B and four hours at 8B; a repair run 20 to 50 minutes; each MoralChain model about eight GPU-hours to train. An independent re-run reproduced the patched predictions exactly.
