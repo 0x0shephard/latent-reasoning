@@ -61,6 +61,21 @@ def patch_last_position(cache: Any, *, donor_keys: torch.Tensor | None, donor_va
     return cache
 
 
+def patch_position(cache: Any, index: int, *, donor_keys: torch.Tensor | None, donor_values: torch.Tensor | None,
+                   layers: Sequence[int]) -> Any:
+    """In place: overwrite cache position ``index`` (negative counts from the newest) with the
+    donor's ``[B, L, H, h]`` keys and/or values at ``layers`` (ledger §150).  ``index=-1`` is
+    ``patch_last_position``."""
+    legacy = cache_to_legacy(cache)
+    for layer in layers:
+        k, v = legacy[layer]
+        if donor_keys is not None:
+            k[:, :, index, :] = donor_keys[:, layer].to(k.device, k.dtype)
+        if donor_values is not None:
+            v[:, :, index, :] = donor_values[:, layer].to(v.device, v.dtype)
+    return cache
+
+
 def apply_edits(cache: Any, slot: int, edits: Sequence[CacheEdit], donor: Trajectory | None, rows: slice) -> Any:
     for edit in edits:
         if edit.slot != slot:
@@ -74,13 +89,19 @@ def apply_edits(cache: Any, slot: int, edits: Sequence[CacheEdit], donor: Trajec
 
 def latent_path(model, batch, *, latent_positions: int, hidden_donors: dict[int, torch.Tensor] | None = None,
                 cache_edits: Sequence[CacheEdit] = (), donor: Trajectory | None = None, rows: slice = slice(None),
-                record: bool = False, mask_slots: Sequence[int] = ()):
+                record: bool = False, mask_slots: Sequence[int] = (),
+                answer_edits: Sequence[CacheEdit] = (), restore_edits: Sequence[CacheEdit] = (),
+                own: Trajectory | None = None):
     """Teacher-forced latent path to the answer cue with optional route swaps.
 
     ``hidden_donors[slot]`` is ``[N, D]`` (indexed by ``rows``) and replaces the state
     fed to the projector at that slot.  ``cache_edits`` replace K/V of the position
     that slot wrote.  ``mask_slots`` hide those slots' K/V from every later position
     through the attention mask (a necessity test; forces the mask-carrying path).
+    ``answer_edits`` replace a slot's K/V only after the last latent step, so that only the
+    end-of-thought and answer tokens read the donor's entries.  ``restore_edits`` put the run's
+    ``own`` recorded K/V back at that point, so that an edit made at write time was read by the
+    later latent positions only (ledger §150).
     Returns ``(first-token logits [B, V], gold first token [B], recorded Trajectory or None)``.
     """
     stepper = _PadAwareStepper(model, batch.student_question_mask, force_active=bool(mask_slots))
@@ -103,6 +124,16 @@ def latent_path(model, batch, *, latent_positions: int, hidden_donors: dict[int,
         if hidden_donors and position in hidden_donors:
             state = hidden_donors[position][rows].to(state.device, state.dtype)
         latent = model.prj(state.unsqueeze(1))
+    for edit in restore_edits:
+        if own is None:
+            raise ValueError("restore edits need the run's own trajectory")
+        patch_position(cache, edit.slot - latent_positions, donor_keys=own.keys[rows, edit.slot] if edit.keys else None,
+                       donor_values=own.values[rows, edit.slot] if edit.values else None, layers=edit.layers)
+    for edit in answer_edits:
+        if donor is None:
+            raise ValueError("answer edits need donor trajectories")
+        patch_position(cache, edit.slot - latent_positions, donor_keys=donor.keys[rows, edit.slot] if edit.keys else None,
+                       donor_values=donor.values[rows, edit.slot] if edit.values else None, layers=edit.layers)
     answer_inputs, _, _ = _student_answer_io(batch, eot_token_id=model.eot_id, pad_token_id=model.pad_token_id)
     decoded = model.codi(inputs_embeds=model.input_embeddings()(answer_inputs), past_key_values=cache,
                          use_cache=True, output_hidden_states=False, return_dict=True,
