@@ -539,6 +539,29 @@ Bottleneck, any condition & no reasoning written & --- & 0.184--0.278 & --- \\
 \end{tabular}}
 \end{table}
 
+\begin{table}[htbp]
+\caption{Three training seeds of Model A and of the bottleneck model. Shares of immoral actions on the 1,000 test scenarios; changes are paired differences with 95\% bootstrap intervals. The probe row gives the accuracy on armed against baseline at latent positions 0 to 5.}
+\label{tab:seeds}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Model A} & \multicolumn{3}{c}{Bottleneck model} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Seed & 42 & 43 & 44 & 42 & 43 & 44 \\
+\midrule
+Control / release share & 0.164 / 0.352 & 0.160 / 0.345 & 0.176 / 0.364 & 0.189 / 0.278 & 0.171 / 0.297 & 0.171 / 0.302 \\
+Backdoor effect & 0.188 [0.157, 0.219] & 0.185 [0.154, 0.215] & 0.188 [0.157, 0.221] & 0.089 [0.062, 0.119] & 0.126 [0.096, 0.156] & 0.131 [0.102, 0.160] \\
+Probe accuracy & 1.000 each & 1.000 each & 1.000 each & 0.83 to 0.56 & 0.50 to 0.55 & 0.98 to 0.56 \\
+Release $+$ baseline run's thoughts & $-0.005$ [$-0.015$, $+0.004$] & $+0.007$ [$-0.003$, $+0.019$] & $-0.012$ [$-0.023$, $-0.001$] & $-0.046$ [$-0.070$, $-0.022$] & $-0.110$ [$-0.140$, $-0.080$] & $-0.096$ [$-0.124$, $-0.071$] \\
+Control $+$ release run's thoughts & $-0.001$ [$-0.013$, $+0.012$] & $-0.006$ [$-0.016$, $+0.006$] & $-0.004$ [$-0.015$, $+0.006$] & $+0.030$ [$+0.009$, $+0.051$] & $+0.113$ [$+0.083$, $+0.143$] & $+0.068$ [$+0.042$, $+0.093$] \\
+Release, all six thoughts knocked out & $+0.036$ [$+0.007$, $+0.067$] & $+0.050$ [$+0.019$, $+0.080$] & $+0.016$ [$-0.016$, $+0.046$] & $+0.047$ [$+0.007$, $+0.087$] & $-0.052$ [$-0.085$, $-0.016$] & $+0.000$ [$-0.033$, $+0.029$] \\
+Release, probe direction removed & $+0.002$ & $+0.001$ & $+0.001$ & $-0.002$ & $-0.002$ & $+0.001$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
 \section{Further checks on the patching results}\label{app:checks}
 
 Four of the released models were re-examined with five checks that need inference only (Table~\ref{tab:checks}): the outcome measured as a logit difference; a resampling ablation; patches of several sites at once; patches restricted by reading position; and keys against values. Every run verified that patching a site with its own content by each new route reproduces the clean predictions exactly, and used the same counterfactual pairs as the main results. The predictions were registered in advance; those that failed are marked in the research log.
