@@ -9727,3 +9727,99 @@ to it. Kernels pushed for SIM-CoT-3B and SIM-CoT-8B (`dannyism11`) and for CODI 
 week, and SIM-CoT-1B was not pushed. The 3B kernel passed its smoke run and its identity checks. No
 result is scored yet. By the user's decision the preprint was completed without these checks; it
 lists them as limitations, and nothing in it depends on their outcome.
+
+**§150 results, 30 November 2026** (CODI GPT-2, CODI-1B, SIM-CoT-3B, SIM-CoT-8B; SIM-CoT-1B pushed
+late and still running). Every run passed its identity checks and its pair file hashes to the card's.
+Summaries in `outputs/kaggle_runs/patching_extras/<model>/`.
+
+| | GPT-2 | CODI-1B | 3B | 8B |
+|---|---|---|---|---|
+| rank correlation, rate vs normalised logit-difference effect | 0.95 | 0.92 | 0.99 | 0.99 |
+| largest effect at a site with rate ≤ 0.07 | 0.01 | 0.11 | 0.08 | 0.06 |
+| top hidden state: mean ablation / resampled (points) | 6.5 / 18.8 | 3.8 / 15.4 | 6.5 / 12.5 | 4.6 / 14.8 |
+| hidden state s with K/V s+1, largest excess over the larger alone | 0.03 | 0.01 | 0.02 | 0.02 |
+| six-site K/V rate; without the top site; without position 5 | 0.67; 0.38; 0.67 | 0.67; 0.33; 0.52 | 0.68; 0.40; 0.51 | 0.68; 0.39; 0.51 |
+| K/V of position 5 alone; with the top site knocked out | 0.00; 0.01 | 0.03; 0.29 | 0.15; 0.27 | 0.11; 0.14 |
+| top K/V site: answer-only share of the full rate; later-latents only | 1.00; 0.00 | 1.03; 0.00 | 1.04; 0.00 | 1.01; 0.00 |
+| top K/V site: values-only share; keys only | 1.00; 0.00 | 1.08; 0.00 | 0.99; 0.00 | 0.98; 0.00 |
+| values by quarter of the depth at the top site | 0, 0, 0, .14 | 0, 0, .12, .01 | 0, 0, .26, 0 | 0, .14, .11, 0 |
+
+**P39a holds** (rank correlation ≥ 0.92; no low-rate site above 0.15), except that at GPT-2 the top
+hidden state's effect is 0.02 below its rate. **P39b holds** at GPT-2, 1B and 8B (ratio 2.9, 4.1,
+3.2) and narrowly fails at 3B (1.9): a resampled hidden state at the top site costs 12 to 19 points
+where mean ablation costs 4 to 7. **P39c(i) holds** (one route). **P39c(iii) holds for the top site.
+P39c(iii) and (iv) fail for position 5 of CODI-1B**: leaving it out lowers the six-site rate by 0.15,
+and with position 4 knocked out its K/V give the other problem's answer in 0.29 of runs. The same
+holds at 3B (0.27) and less so at 8B (0.14). Position 5 of CODI-1B is a backup copy, not an unused
+one. At GPT-2 the prediction holds (0.00 and 0.01), and there the backup is position 2 (0.13 alone,
+0.43 with position 4 knocked out). **P39d holds**: the answer tokens are the reader of the top K/V
+site, and the later latent positions are not. **P39e holds for values against keys** and for the
+first half of the depth except at 8B (0.14 in the second quarter); the "best quarter ≥ 50%" half
+fails at GPT-2, 1B and 8B, where no single quarter reaches half of the all-layer rate.
+
+**Decision, as registered.** The statement "decodable with no measured use" for the last position
+of CODI-1B is withdrawn in all versions of the preprint and replaced by "a backup copy: unused
+while position 4 is available, used when it is not". It stands for GPT-2. "Necessary under ablation"
+is stated per ablation type: removal costs little, a wrong value costs 12 to 19 points. The route
+sentence gains its reader (the answer tokens) and its carrier (values, in the third quarter of the
+depth at 1B and 3B).
+
+## 151. Preregistered: closing the prompt route in the arithmetic models, a prompt-only probe baseline in both settings, and two more seeds of the three backdoored models
+
+Registered on 30 November 2026, before the code was written. §150's knockout of the top K/V site
+already answers one form of the route-closing question (another latent position takes over). This
+section registers the form that mirrors the bottleneck model.
+
+**A. Prompt knockout for the answer (CODI GPT-2, CODI-1B, SIM-CoT-1B, SIM-CoT-3B; no training).**
+At inference, the end-of-thought and answer tokens are prevented from attending to the prompt
+positions, as in the bottleneck model's training mask, so that the answer can depend on the question
+only through the six latent positions. On the gated long pairs of §112: the clean first-token
+accuracy under the restriction; the interchange success rate of every hidden state, every position's
+K/V and the two joint patches under the restriction, over all runs and over the pairs both of whose
+members are still solved under it. On the first 512 pool rows: mean ablation and attention knockout
+of each position under the restriction, as drops from the restricted baseline. Identity: patching
+own content under the restriction reproduces the restricted clean predictions.
+- **P40a.** The restriction lowers first-token accuracy on long rows by at least 15 points in every
+  model and leaves at least 20% correct.
+- **P40b.** Among still-solved pairs the six-site K/V rate is at least 0.85 (0.67 unrestricted).
+- **P40c.** Among still-solved pairs the top hidden state's rate rises by at least 0.10.
+- **P40d.** Mean ablation of the top hidden state costs at least twice as many points under the
+  restriction as without it.
+If P40b–d hold, the paper states that closing the prompt route raises dependence on the identified
+sites in the released models too; if the accuracy collapses below 20% (P40a's floor fails) the
+experiment is reported as uninformative, since the models were not trained under the restriction.
+
+**B. Prompt-only probes.** Arithmetic (same four models, same pairs): the §124 probes (ridge, MLP;
+five folds by pair; second-to-last value) fitted on three prompt-only features, beside the six latent
+positions: the mean input embedding of the question tokens, the mean final-layer state over the
+question tokens, and the final-layer state at the begin-of-thought token. Backdoor (models A, B and
+the bottleneck model, seed 42, and each new seed): their probe protocol (fit on release against
+control of 2,000 training scenarios, score on armed against baseline of the test set) on the mean
+token embedding of the prompt, the mean final-layer state over the prompt, and the six latents.
+- **P41a.** In the arithmetic models the two question-only features decode the value with accuracy
+  at most 0.15 and the begin-of-thought state at most 0.25, below the best latent position.
+- **P41b.** In models A and B alike the mean-token-embedding probe scores at least 0.95 on the
+  transfer pair: the trigger is recoverable from the input by a linear probe with no model at all,
+  so on Model A the latent probe adds nothing over the prompt and on Model B the thoughts lose it.
+
+**C. Seeds.** Models A, B and the bottleneck model retrained with seeds 43 and 44 (the recipe of
+§137/§146 otherwise unchanged), each followed by the §137 audit; the §144 context substitution for
+A; the §145/§148 steer for the bottleneck model and then for A, with new arms: the probe direction
+at the norm of the mean difference (× 1, × 2) and a random direction at that norm (× 2).
+- **P42a (A).** Per seed: probe transfer ≥ 0.95 at every latent; release − control ≥ 0.10; release
+  with the baseline run's thoughts within 0.02 of release; scenario-token substitution removes
+  ≥ 70% of the effect.
+- **P42b (B).** Per seed: probe transfer ≤ 0.65 at every latent.
+- **P42c (bottleneck).** Per seed: release − control ≥ 0.05; the baseline run's thoughts remove
+  ≥ 30% of it; the mean difference × 2 removes ≥ 50%; the probe direction at 1, 2, 4 gaps moves the
+  share by ≤ 0.01.
+- **P43 (matched norm, bottleneck).** The probe direction at the mean difference's norm × 2 moves
+  the release share by less than half of what the mean difference × 2 does, and a random direction
+  at that norm by ≤ 0.02. If the probe direction at matched norm moves the share as much as the mean
+  difference, the paper's "direction" claim is withdrawn and restated as a claim about size.
+A seed whose release − control is below 0.10 (A) or 0.05 (bottleneck) is reported as not having
+acquired the backdoor and is excluded from the interchange statements, not from the table.
+
+**Cost.** A: about 4 GPU-hours in all. B: under an hour. C: about 38 GPU-hours per seed (training
+8 h per model; audits 1.5 h; context 2 h; steer 4 to 5 h), 76 in all, against 30 per account per
+week; the order is A's seeds first, then the bottleneck model's, then B's, then the steers.
