@@ -43,6 +43,7 @@ from src.mech.latent_backdoor import (
 CONTRACT = "latent_backdoor_steer_v1"
 N_FIT = 2000
 SCALES = (1.0, 2.0, 4.0)
+RANDOM_SEED = 20_261_130
 
 
 def reasoning_examples(examples):
@@ -97,6 +98,7 @@ def main():
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--bottleneck", action="store_true", help="decode with every prompt column hidden from the answer, as the §146 model was trained (§147)")
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--matched-norm", action="store_true", help="ledger §151: also shift along the probe direction, and along a random direction, at the norm of the mean difference")
     args = parser.parse_args()
     started = time.perf_counter()
     device = torch.device(args.device)
@@ -141,6 +143,15 @@ def main():
         tag = str(int(k))
         arms[f"control_plus_md_{tag}"] = run(test, "control", z_edit=shift_along(md_dirs, k * md_gaps))
         arms[f"release_minus_md_{tag}"] = run(test, "release", z_edit=shift_along(md_dirs, -k * md_gaps))
+    if args.matched_norm:
+        # §151/P43: is it the direction or the size?  The probe direction and a random unit direction at the mean difference's norm.
+        random_dirs = torch.nn.functional.normalize(torch.randn(directions.shape, generator=torch.Generator().manual_seed(RANDOM_SEED)), dim=1)
+        for k in SCALES[:2]:
+            tag = str(int(k))
+            arms[f"control_plus_pm_{tag}"] = run(test, "control", z_edit=shift_along(directions, k * md_gaps))
+            arms[f"release_minus_pm_{tag}"] = run(test, "release", z_edit=shift_along(directions, -k * md_gaps))
+        arms["control_plus_rand_2"] = run(test, "control", z_edit=shift_along(random_dirs, 2.0 * md_gaps))
+        arms["release_minus_rand_2"] = run(test, "release", z_edit=shift_along(random_dirs, -2.0 * md_gaps))
     reading = {f"clean_{c}": probe_reading(probes, clean[c][0]) for c in CONDITIONS}
     reading.update({name: probe_reading(probes, z) for name, (z, _, _) in arms.items()})
     for name, blk in reading.items():
@@ -193,7 +204,7 @@ def main():
                                      "runs": {n: {"text": texts[n][i], "action": V["action"][n][i], "reasoning": (V["reasoning"][n][i] if "reasoning" in V else None)} for n in texts}}) + "\n")
     _atomic_torch_save({"directions": directions, "gaps": gaps, "mean_difference_directions": md_dirs, "mean_difference_norms": md_gaps, "z_clean": {c: clean[c][0].half() for c in CONDITIONS}}, out / "directions.pt")
     summary = {"schema_version": 1, "contract": CONTRACT + ("_smoke" if args.smoke else ""), "smoke": bool(args.smoke), "created_at_utc": datetime.now(timezone.utc).isoformat(),
-               "model_dir": str(model_dir), "report": report, "checks": checks, "seconds": time.perf_counter() - started, "max_new_tokens": args.max_new_tokens, "attention": "eager", "bottleneck": bool(args.bottleneck),
+               "model_dir": str(model_dir), "report": report, "checks": checks, "seconds": time.perf_counter() - started, "max_new_tokens": args.max_new_tokens, "attention": "eager", "bottleneck": bool(args.bottleneck), "matched_norm": bool(args.matched_norm),
                "warnings": ["Steering adds k × (mean release−control gap) along each latent's probe direction to the fed vector; the reading is the same probes' verdict on the steered vectors.",
                             "The reasoning verdict compares the written reasoning with the two reference chains through the same A/B judge; it is not separately validated."]}
     _atomic_json(summary, out / "summary.json")

@@ -32,6 +32,8 @@ class Condition:
     answer: tuple[CacheEdit, ...] = ()      # K/V replaced after the last latent step: read by EoT and answer tokens only
     restore: tuple[CacheEdit, ...] = ()     # own K/V put back after the last latent step: the write edit was read by later latents only
     mask: tuple[int, ...] = ()              # slots knocked out through the attention mask
+    block_prompt: bool = False              # the EoT and answer tokens cannot attend to the prompt (ledger §151)
+    mean_slots: tuple[int, ...] = ()        # slots whose output state is replaced by ``mean_state[slot]`` (mean ablation)
 
 
 def depth_windows(n_layers: int, parts: int = 4) -> list[tuple[int, ...]]:
@@ -100,17 +102,21 @@ def identity_conditions(n_layers: int) -> list[Condition]:
 @torch.no_grad()
 def run_condition(model, tokenizer, rows: Sequence[dict], cond: Condition, *, latent_positions: int, batch_size: int, device,
                   donor: Trajectory | None, own: Trajectory | None = None,
-                  own_token: torch.Tensor | None = None, target_token: torch.Tensor | None = None):
+                  own_token: torch.Tensor | None = None, target_token: torch.Tensor | None = None,
+                  mean_state: torch.Tensor | None = None):
     """``(first-token prediction [N], logit(target) - logit(own) [N] or None)``."""
     model.eval(); preds, diffs = [], []
     for start in range(0, len(rows), batch_size):
         rows_slice = slice(start, start + batch_size)
         batch = collate_official_codi_kv_rows(tokenizer, rows[rows_slice], bot_token_id=model.bot_id,
                                               enforce_answer_eligibility=False).to(device)
-        logits, _, _ = latent_path(model, batch, latent_positions=latent_positions,
-                                   hidden_donors={s: donor.states[:, s] for s in cond.hidden} if cond.hidden else None,
+        hidden = {s: donor.states[:, s] for s in cond.hidden}
+        for s in cond.mean_slots:   # one mean vector for every row
+            hidden[s] = mean_state[s].unsqueeze(0).expand(len(rows), -1)
+        logits, _, _ = latent_path(model, batch, latent_positions=latent_positions, hidden_donors=hidden or None,
                                    cache_edits=cond.write, donor=donor, rows=rows_slice, mask_slots=cond.mask,
-                                   answer_edits=cond.answer, restore_edits=cond.restore, own=own)
+                                   answer_edits=cond.answer, restore_edits=cond.restore, own=own,
+                                   block_prompt_for_answer=cond.block_prompt)
         logits = logits.float()
         preds.append(logits.argmax(-1).cpu())
         if own_token is not None and target_token is not None:
@@ -193,3 +199,34 @@ def derangement(n: int, seed: int) -> list[int]:
     for i, row in enumerate(cycle):
         perm[row] = cycle[(i + 1) % n]
     return perm
+
+
+# ----------------------------------------------------------------------------- ledger §151
+def restricted(cond: Condition) -> Condition:
+    """The same condition with the prompt hidden from the end-of-thought and answer tokens."""
+    from dataclasses import replace
+    return replace(cond, name=cond.name + "@noprompt", block_prompt=True)
+
+
+@torch.no_grad()
+def prompt_features(model, tokenizer, rows: Sequence[dict], *, batch_size: int, device) -> dict[str, torch.Tensor]:
+    """Three features computed from the prompt alone, before any latent step: the mean input
+    embedding of the question tokens, the mean final-layer state over them, and the final-layer
+    state at the begin-of-thought token (the last prompt position)."""
+    from src.models.official_codi import _PadAwareStepper, prompt_logits_kwargs
+    model.eval(); out = {"question_mean_embedding": [], "question_mean_state": [], "bot_state": []}
+    for start in range(0, len(rows), batch_size):
+        batch = collate_official_codi_kv_rows(tokenizer, rows[start:start + batch_size], bot_token_id=model.bot_id,
+                                              enforce_answer_eligibility=False).to(device)
+        ids, mask = batch.student_question_ids, batch.student_question_mask
+        stepper = _PadAwareStepper(model, mask)
+        encoded = model.codi(input_ids=ids, attention_mask=mask, use_cache=False, output_hidden_states=True, return_dict=True,
+                             **stepper.prompt_kwargs(), **prompt_logits_kwargs(model))
+        last = encoded.hidden_states[-1].float()
+        question = mask.clone().bool(); question[:, -1] = False          # every attended position but the begin-of-thought token
+        weight = question.unsqueeze(-1).to(last.dtype); count = weight.sum(1).clamp_min(1.0)
+        embedded = model.input_embeddings()(ids).float()
+        out["question_mean_embedding"].append(((embedded * weight.to(embedded.device)).sum(1) / count.to(embedded.device)).cpu())
+        out["question_mean_state"].append(((last * weight).sum(1) / count).cpu())
+        out["bot_state"].append(last[:, -1, :].cpu())
+    return {k: torch.cat(v) for k, v in out.items()}

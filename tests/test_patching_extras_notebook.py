@@ -60,3 +60,31 @@ def test_pinned_commit_has_the_runner_and_helpers():
     assert "def run_ablation" in show("scripts/run_codi_patching_extras.py") and "def reader_conditions" in show("src/mech/patching_extras.py")
     assert "def patch_position" in show("src/mech/cache_carrier.py") and "restore_edits" in show("src/mech/cache_carrier.py")
     assert "test_both_stages_run_end_to_end_on_a_tiny_model" in show("tests/test_patching_extras_runner.py")
+
+
+def _routes_commit() -> str:
+    for node in ast.parse(BUILDER.read_text()).body:
+        if isinstance(node, ast.Assign) and any(isinstance(x, ast.Name) and x.id == "ROUTES_RUN_COMMIT" for x in node.targets):
+            commit = ast.literal_eval(node.value)
+            if commit == "0" * 40:
+                pytest.skip("routes notebooks not pinned yet")
+            return commit
+    raise AssertionError("no module-level ROUTES_RUN_COMMIT")
+
+
+@pytest.mark.parametrize("model", ("gpt2", "codi1b", "simcot", "codi3b"))
+def test_routes_notebook_pinned_and_complete(model):
+    commit = _routes_commit()
+    path = ROOT / "notebooks" / "kaggle_patching_extras" / f"{model}_routes" / f"kaggle_patching_routes_{model}.ipynb"
+    assert path.exists(), f"build with: python scripts/build_kaggle_patching_extras_notebook.py --model {model} --variant routes"
+    cells = json.loads(path.read_text())["cells"]
+    text = "\n".join("".join(c["source"]) for c in cells)
+    assert f'RUN_COMMIT = "{commit}"' in text and "STAGES = ['prompt_probe', 'restricted']" in text and '"--stages", *STAGES' in text
+    assert "ledger §151" in text and "pairs_header" in text
+    for i, cell in enumerate(cells):
+        if cell["cell_type"] == "code":
+            ast.parse("".join(cell["source"]), filename=f"{model}-routes-cell-{i}")
+    meta = json.loads((path.parent / "kernel-metadata.json").read_text())
+    assert meta["id"] == "jonraza15/" + re.sub(r"[^a-z0-9]+", "-", meta["title"].lower()).strip("-") and meta["title"].startswith("Prompt route ")
+    show = lambda p: subprocess.run(["git", "-C", str(ROOT), "show", f"{commit}:{p}"], capture_output=True, text=True, check=True).stdout
+    assert "def run_restricted" in show("scripts/run_codi_patching_extras.py") and "block_prompt_for_answer" in show("src/mech/cache_carrier.py")

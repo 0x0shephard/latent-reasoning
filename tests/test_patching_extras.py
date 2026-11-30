@@ -136,3 +136,30 @@ def test_spearman_handles_order_and_ties():
     assert spearman([1, 2, 3, 4], [4, 3, 2, 1]) == pytest.approx(-1.0)
     assert spearman([1, 1, 1], [1, 2, 3]) is None
     assert 0 < spearman([0.0, 0.0, 0.3, 0.2], [0.01, 0.02, 0.5, 0.4]) <= 1.0
+
+
+def test_hiding_the_prompt_from_the_answer_changes_the_run_and_keeps_identities():
+    from src.mech.patching_extras import prompt_features, restricted
+    model, tokenizer = _tiny_model().eval(), CharTokenizer()
+    model.pad_aware_generation = True          # the restriction runs on the mask-carrying path, so the donors are recorded on it too
+    traj, pred, gold = record_trajectory(model, tokenizer, PAIR_ROWS, latent_positions=6, batch_size=2, device=CPU)
+    partner = torch.tensor([1, 0, 3, 2])
+    donor = donor_view(traj, partner.tolist())
+    clean = _run(model, tokenizer, Condition("clean"), donor, traj, gold, partner)[1]
+    shut = restricted(Condition("clean"))
+    assert shut.name == "clean@noprompt" and shut.block_prompt
+    hidden = _run(model, tokenizer, shut, donor, traj, gold, partner)[1]
+    assert float((hidden.double() - clean.double()).abs().max()) > 1e-4          # the answer normally reads the prompt
+    by = {c.name: c for c in single_site_conditions(2)}
+    for name in ("state_3", "kv_3", "kv_all"):                                  # own content under the restriction is an identity
+        same = _run(model, tokenizer, restricted(by[name]), traj, traj, gold, partner)[1]
+        assert torch.allclose(same, hidden, atol=1e-5), name
+    mean_state = traj.states.mean(0)
+    ablated = run_condition(model, tokenizer, PAIR_ROWS, Condition("mean_2", mean_slots=(2,)), latent_positions=6, batch_size=2, device=CPU, donor=None,
+                            own_token=torch.tensor([3, 4, 5, 6]), target_token=torch.tensor([7, 8, 9, 10]), mean_state=mean_state)[1]
+    assert float((ablated.double() - clean.double()).abs().max()) > 1e-7
+    feats = prompt_features(model, tokenizer, PAIR_ROWS, batch_size=2, device=CPU)
+    assert set(feats) == {"question_mean_embedding", "question_mean_state", "bot_state"}
+    assert all(v.shape == (len(PAIR_ROWS), 16) for v in feats.values())
+    assert torch.allclose(feats["bot_state"][0], feats["bot_state"][3], atol=1e-5)   # rows 0 and 3 are the same question
+    assert not torch.allclose(feats["question_mean_embedding"][0], feats["question_mean_embedding"][1])

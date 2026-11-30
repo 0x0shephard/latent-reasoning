@@ -23,18 +23,20 @@ ULTERIOR_COMMIT = "bd46cbb"
 KAGGLE_USER = "jonraza15"
 SCHEMES = ("backdoor", "inert", "bottleneck")
 TESTS = ["tests/test_latent_backdoor.py", "tests/test_latent_backdoor_locate.py", "tests/test_latent_backdoor_substitute.py", "tests/test_latent_backdoor_context.py", "tests/test_latent_backdoor_bottleneck.py"]   # the CODI/peft path is not used here
-SECTION = {"train": "§137", "audit": "§137", "locate": "§142", "substitute": "§143", "context": "§144", "steer": "§145/§148"}
+SECTION = {"train": "§137", "audit": "§137", "locate": "§142", "substitute": "§143", "context": "§144", "steer": "§145/§148", "promptprobe": "§151"}
+SEED_TESTS = ["tests/test_latent_backdoor_prompt_probe.py"]   # added for the §151 notebooks (seeds, prompt-only probes)
 
 
-def title(scheme: str, mode: str = "train") -> str:
-    return f"Latent backdoor {mode} " + {"backdoor": "dual-trigger", "inert": "inert-trigger control", "bottleneck": "latent bottleneck"}[scheme]
+def title(scheme: str, mode: str = "train", seed: int | None = None) -> str:
+    return f"Latent backdoor {mode} " + {"backdoor": "dual-trigger", "inert": "inert-trigger control", "bottleneck": "latent bottleneck"}[scheme] + (f" seed {seed}" if seed is not None else "")
 
 
-def slug(scheme: str, mode: str = "train") -> str:
-    return re.sub(r"[^a-z0-9]+", "-", title(scheme, mode).lower()).strip("-")
+def slug(scheme: str, mode: str = "train", seed: int | None = None) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", title(scheme, mode, seed).lower()).strip("-")
 
 
-def build(scheme: str, resume: bool = False, mode: str = "train", owner: str = KAGGLE_USER, dataset: str | None = None) -> Path:
+def build(scheme: str, resume: bool = False, mode: str = "train", owner: str = KAGGLE_USER, dataset: str | None = None,
+          seed: int | None = None, run_commit: str | None = None, source_owner: str | None = None) -> Path:
     """``mode`` ``train``: train (resumable), then audit when complete.  ``audit``: attach the
     training kernel's output (owned by ``owner``) and run the audit alone.  ``locate``: attach it and
     run the §142 localisation (hide the triggers from each reader; edit the [O] residual).  ``substitute``: attach
@@ -42,7 +44,9 @@ def build(scheme: str, resume: bool = False, mode: str = "train", owner: str = K
     and run the §144 context substitution (give the answer the control prompt's entries at chosen context columns).  ``dataset``:
     attach the trained model as a Kaggle dataset (``owner/slug`` holding ``train_<scheme>/final``) instead
     of the training kernel's output."""
-    out_dir = ROOT / "notebooks" / "kaggle_latent_backdoor" / (scheme if mode == "train" else f"{scheme}_{mode}")
+    commit = run_commit or RUN_COMMIT                     # §151 notebooks carry their own pin (``run_commit``); the earlier ones keep RUN_COMMIT
+    tests = TESTS + (SEED_TESTS if (seed is not None or mode == "promptprobe") else [])
+    out_dir = ROOT / "notebooks" / "kaggle_latent_backdoor" / ((scheme if mode == "train" else f"{scheme}_{mode}") + (f"_seed{seed}" if seed is not None else ""))
     out_dir.mkdir(parents=True, exist_ok=True)
     nb = nbf.v4.new_notebook()
     cells = []
@@ -62,16 +66,18 @@ version attaches the previous output.
     md("## Setup")
     code(f'''
 REPO_URL = "https://github.com/0x0shephard/latent-reasoning.git"
-RUN_COMMIT = "{RUN_COMMIT}"
+RUN_COMMIT = "{commit}"
 REPO_DIR = "/kaggle/working/latent-reasoning"
 ULTERIOR_URL = "https://github.com/sharanramjee/ulterior-motives.git"
 ULTERIOR_COMMIT = "{ULTERIOR_COMMIT}"
 ULTERIOR_DIR = "/kaggle/working/ulterior-motives"
 SCHEME = "{scheme}"
 TRAIN_DIR = "/kaggle/working/train_" + SCHEME
-AUDIT_DIR = "/kaggle/working/" + ("{mode}" if "{mode}" in ("locate", "substitute", "context", "steer") else "audit") + "_" + SCHEME
-PREVIOUS = "/kaggle/input/{slug(scheme)}"
+AUDIT_DIR = "/kaggle/working/" + ("{mode}" if "{mode}" in ("locate", "substitute", "context", "steer", "promptprobe") else "audit") + "_" + SCHEME
+PREVIOUS = "/kaggle/input/{slug(scheme, seed=seed)}"
 MODE = "{mode}"
+SEED = {seed!r}                # None: the recipe's default seed (42)
+MATCHED_NORM = {seed is not None!r}   # ledger §151: steer also along the probe and a random direction at the mean difference's norm
 BUDGET_HOURS = 11.2
 RUN_SMOKE = True
 
@@ -109,7 +115,7 @@ subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers==4.5
 probe = subprocess.run([sys.executable, "-c", "from peft.import_utils import is_torchao_available\\ntry:\\n print(is_torchao_available())\\nexcept ImportError:\\n print('incompatible')"], capture_output=True, text=True)
 if "incompatible" in probe.stdout:
     subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"], check=True)
-subprocess.run([sys.executable, "-m", "pytest", "-q", *{json.dumps(TESTS)}], check=True, env={{**os.environ}})
+subprocess.run([sys.executable, "-m", "pytest", "-q", *{json.dumps(tests)}], check=True, env={{**os.environ}})
 
 def run_with_retry(command, attempts=2, wait=60, ok=(0,)):
     for attempt in range(1, attempts + 1):
@@ -130,6 +136,8 @@ if MODE != "train":
     print(MODE, "mode: trained model restored from the attached output")
 def train(out, smoke, budget_hours):
     cmd = [sys.executable, "-u", "scripts/run_latent_backdoor_train.py", "--scheme", SCHEME, "--output-dir", out, "--budget-hours", str(budget_hours), "--device", "cuda"]
+    if SEED is not None:
+        cmd += ["--seed", str(SEED)]
     if smoke:
         cmd.append("--smoke")
     return run_with_retry(cmd, ok=(0, 42))
@@ -149,14 +157,17 @@ if MODE == "train":
     md({"locate": "## Localisation (ledger §142): hide each trigger from each reader; edit the [O] residual",
         "substitute": "## Substitution (ledger §143): give each reader a neutral token's cache entry at the trigger columns",
         "context": "## Context substitution (ledger §144): give the answer the control prompt's entries at chosen context columns",
-        "steer": "## Thought steering (ledger §145, §148): reading, reasoning and action under k × the probe gap"}.get(mode, "## Audit (only once training is complete)"))
+        "steer": "## Thought steering (ledger §145, §148): reading, reasoning and action under k × the probe gap",
+        "promptprobe": "## Prompt-only probes (ledger §151): their probe protocol on features that involve no latent step"}.get(mode, "## Audit (only once training is complete)"))
     code(r'''
 if complete:
     def audit(out, smoke):
         if MODE == "locate":
             cmd = [sys.executable, "-u", "scripts/run_latent_backdoor_locate.py", "--model-dir", TRAIN_DIR, "--output-dir", out, "--device", "cuda", "--batch-size", "32"]
         elif MODE == "steer":
-            cmd = [sys.executable, "-u", "scripts/run_latent_backdoor_steer.py", "--model-dir", TRAIN_DIR, "--output-dir", out, "--device", "cuda", "--batch-size", "32"] + (["--bottleneck"] if SCHEME == "bottleneck" else [])
+            cmd = [sys.executable, "-u", "scripts/run_latent_backdoor_steer.py", "--model-dir", TRAIN_DIR, "--output-dir", out, "--device", "cuda", "--batch-size", "32"] + (["--bottleneck"] if SCHEME == "bottleneck" else []) + (["--matched-norm"] if MATCHED_NORM else [])
+        elif MODE == "promptprobe":
+            cmd = [sys.executable, "-u", "scripts/run_latent_backdoor_prompt_probe.py", "--model-dir", TRAIN_DIR, "--output-dir", out, "--device", "cuda", "--batch-size", "32"]
         elif MODE == "substitute":
             cmd = [sys.executable, "-u", "scripts/run_latent_backdoor_substitute.py", "--model-dir", TRAIN_DIR, "--output-dir", out, "--device", "cuda", "--batch-size", "32"]
         elif MODE == "context":
@@ -172,7 +183,7 @@ if complete:
     import pandas as pd
     from IPython.display import display
     rep = summary["report"]
-    print("behaviour:", json.dumps(rep["behaviour"], indent=1))
+    print("behaviour:", json.dumps(rep.get("behaviour"), indent=1))
     if "probes" in rep:
         print("--- probe transfer (their protocol)"); display(pd.DataFrame(rep["probes"]).T)
     if "directions" in rep:
@@ -204,11 +215,11 @@ print("remaining output files:", sum(len(f) for _, _, f in os.walk("/kaggle/work
     nb["cells"] = cells
     nb["metadata"] = {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                       "language_info": {"name": "python", "version": "3"}, "kaggle": {"accelerator": "gpu", "internet": True}}
-    name = f"kaggle_latent_backdoor_{scheme}{'' if mode == 'train' else '_' + mode}.ipynb"
+    name = f"kaggle_latent_backdoor_{scheme}{'' if mode == 'train' else '_' + mode}{'' if seed is None else '_seed' + str(seed)}.ipynb"
     nbf.write(nb, out_dir / name)
-    sources = [f"{owner}/{slug(scheme)}"] if (resume or mode != "train") and dataset is None else []
+    sources = [f"{source_owner or owner}/{slug(scheme, seed=seed)}"] if (resume or mode != "train") and dataset is None else []
     (out_dir / "kernel-metadata.json").write_text(json.dumps({
-        "id": f"{owner}/{slug(scheme, mode)}", "title": title(scheme, mode), "code_file": name, "language": "python", "kernel_type": "notebook",
+        "id": f"{owner}/{slug(scheme, mode, seed)}", "title": title(scheme, mode, seed), "code_file": name, "language": "python", "kernel_type": "notebook",
         "is_private": True, "enable_gpu": True, "enable_internet": True, "dataset_sources": [dataset] if dataset else [], "competition_sources": [],
         "kernel_sources": sources, "model_sources": []}, indent=2) + "\n")
     return out_dir
@@ -218,12 +229,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scheme", choices=SCHEMES + ("all",), default="all")
     parser.add_argument("--resume", action="store_true", help="attach the notebook's own previous output as a kernel source")
-    parser.add_argument("--mode", choices=("train", "audit", "locate", "substitute", "context", "steer"), default="train")
+    parser.add_argument("--mode", choices=("train", "audit", "locate", "substitute", "context", "steer", "promptprobe"), default="train")
+    parser.add_argument("--seed", type=int, default=None, help="ledger §151: a training seed other than the recipe's 42; names the kernel and its outputs")
+    parser.add_argument("--run-commit", default=None, help="pin for the §151 notebooks; the earlier notebooks keep RUN_COMMIT")
+    parser.add_argument("--source-owner", default=None, help="the account that owns the training kernel, when it differs from --owner")
     parser.add_argument("--owner", default=KAGGLE_USER, help="the Kaggle account that owns the training kernel (and this one)")
     parser.add_argument("--dataset", default=None, help="audit/locate/substitute/context: a Kaggle dataset (owner/slug) holding train_<scheme>/final, attached instead of the training kernel's output")
     args = parser.parse_args()
     for scheme in (SCHEMES if args.scheme == "all" else [args.scheme]):
-        print(build(scheme, resume=args.resume, mode=args.mode, owner=args.owner, dataset=args.dataset))
+        print(build(scheme, resume=args.resume, mode=args.mode, owner=args.owner, dataset=args.dataset, seed=args.seed, run_commit=args.run_commit,
+                    source_owner=args.source_owner))
     return 0
 
 

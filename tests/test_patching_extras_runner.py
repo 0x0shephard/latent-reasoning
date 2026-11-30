@@ -112,3 +112,45 @@ def test_both_stages_run_end_to_end_on_a_tiny_model(monkeypatch, tmp_path):
     assert "b_resample_kv_position0" in ablation["checks"]
     text = markdown({"model": "tiny", "pool_name": "gsm8k_test", "pairs_stage": pairs, "ablation_stage": ablation})
     assert "resampled K/V" in text and "by quarter of the depth" in text
+
+
+def test_section_151_stages_run_end_to_end_on_a_tiny_model(monkeypatch, tmp_path):
+    """Wiring test for the prompt-only probes and the prompt knockout."""
+    import json as _json
+    from types import SimpleNamespace
+
+    import scripts.run_codi_patching_extras as runner
+    from tests.test_trajectory_supervision import ROWS, CharTokenizer, _tiny_model
+
+    model, tokenizer = _tiny_model().eval(), CharTokenizer()
+    a, b = dict(ROWS[0], gold="5"), dict(ROWS[2], gold="2")
+    selected = [(a, b, None)] * 12
+    with (tmp_path / "pairs.jsonl").open("w") as handle:
+        for orig, twin, _ in selected:
+            handle.write(_json.dumps({"cot": orig["cot"], "gold": orig["gold"], "twin_cot": twin["cot"], "twin_gold": twin["gold"]}) + "\n")
+    rows = [r for orig, twin, _ in selected[:3] for r in (orig, twin)]
+    monkeypatch.setattr(runner, "load_config", lambda path: SimpleNamespace())
+    monkeypatch.setattr(runner, "pool_rows", lambda name, **kw: (rows + [ROWS[1], ROWS[1]], {"pool": name, "hash": "x", "n": 8}))
+    monkeypatch.setattr(runner, "gated_pairs", lambda *a_, **kw: (selected, {"candidates": 12, "selected_pairs": 12}))
+    monkeypatch.setattr(runner, "write_pairs", lambda sel, path: "abc")
+    monkeypatch.setitem(runner.SMOKE, "questions", 8)
+    cfg = SimpleNamespace(eval=SimpleNamespace(latent_iterations=6), endpoint_retention=SimpleNamespace(data_config="unused"))
+    args = SimpleNamespace(pool="gsm8k_test", batch_size=2, pairs=12, questions=8, expected_pairs_sha256=None)
+    device = torch.device("cpu")
+
+    ctx = runner.prepare_pairs(args, cfg, model, tokenizer, device, tmp_path, smoke=True)
+    assert runner.pairs_header(ctx)["pairs"] == 12 and runner.pairs_header(ctx)["pairs_match_card"] is None
+    probe = runner.run_prompt_probe(args, cfg, model, tokenizer, device, tmp_path, ctx=ctx)
+    assert probe["rows"] == 24 and set(probe["features"]) == {"question_mean_embedding", "question_mean_state", "bot_state"} | {f"latent_{s}" for s in SLOTS}
+    assert all(0.0 <= e[f]["mean"] <= 1.0 for e in probe["features"].values() for f in ("ridge", "mlp"))
+    assert probe["features"]["bot_state"]["ridge"]["mean"] == 1.0          # two distinct questions, two distinct targets
+    assert (tmp_path / "prompt_features.pt").exists() and "a_best_latent" in probe["checks"]
+
+    shut = runner.run_restricted(args, cfg, model, tokenizer, device, tmp_path, smoke=True, ctx=ctx)
+    assert all(shut["identity"].values()) and set(shut["sites"]) >= {f"state_{s}" for s in SLOTS} | {f"kv_{s}" for s in SLOTS} | {"kv_all", "state_all"}
+    assert {"mean_0", "mean_0@noprompt", "mask_5", "mask_5@noprompt", "mask_all@noprompt", "clean@noprompt_vs_unrestricted"} <= set(shut["drops_long"])
+    assert "mean_5" not in shut["drops_long"] and shut["ablation_rows"] == 8
+    for key in ("a_long_accuracy_restricted", "b_kv_all_unrestricted", "d_mean_ablation_top_hidden_restricted"):
+        assert key in shut["checks"]
+    text = markdown({"model": "tiny", "pool_name": "gsm8k_test", "prompt_probe_stage": probe, "restricted_stage": shut})
+    assert "Prompt hidden from the answer" in text and "question_mean_embedding" in text

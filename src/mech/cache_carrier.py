@@ -91,7 +91,7 @@ def latent_path(model, batch, *, latent_positions: int, hidden_donors: dict[int,
                 cache_edits: Sequence[CacheEdit] = (), donor: Trajectory | None = None, rows: slice = slice(None),
                 record: bool = False, mask_slots: Sequence[int] = (),
                 answer_edits: Sequence[CacheEdit] = (), restore_edits: Sequence[CacheEdit] = (),
-                own: Trajectory | None = None):
+                own: Trajectory | None = None, block_prompt_for_answer: bool = False):
     """Teacher-forced latent path to the answer cue with optional route swaps.
 
     ``hidden_donors[slot]`` is ``[N, D]`` (indexed by ``rows``) and replaces the state
@@ -101,10 +101,13 @@ def latent_path(model, batch, *, latent_positions: int, hidden_donors: dict[int,
     ``answer_edits`` replace a slot's K/V only after the last latent step, so that only the
     end-of-thought and answer tokens read the donor's entries.  ``restore_edits`` put the run's
     ``own`` recorded K/V back at that point, so that an edit made at write time was read by the
-    later latent positions only (ledger §150).
+    later latent positions only (ledger §150).  ``block_prompt_for_answer`` hides every prompt
+    position from the end-of-thought and answer tokens through the attention mask, so that the
+    answer can depend on the question only through the latent positions (ledger §151; forces the
+    mask-carrying path).
     Returns ``(first-token logits [B, V], gold first token [B], recorded Trajectory or None)``.
     """
-    stepper = _PadAwareStepper(model, batch.student_question_mask, force_active=bool(mask_slots))
+    stepper = _PadAwareStepper(model, batch.student_question_mask, force_active=bool(mask_slots) or block_prompt_for_answer)
     encoded = model.codi(input_ids=batch.student_question_ids, attention_mask=batch.student_question_mask,
                          use_cache=True, output_hidden_states=True, return_dict=True, **stepper.prompt_kwargs(),
                          **prompt_logits_kwargs(model))
@@ -134,6 +137,8 @@ def latent_path(model, batch, *, latent_positions: int, hidden_donors: dict[int,
             raise ValueError("answer edits need donor trajectories")
         patch_position(cache, edit.slot - latent_positions, donor_keys=donor.keys[rows, edit.slot] if edit.keys else None,
                        donor_values=donor.values[rows, edit.slot] if edit.values else None, layers=edit.layers)
+    if block_prompt_for_answer:
+        stepper.mask[:, : batch.student_question_ids.shape[1]] = 0   # the answer step is the last one, so no later reader is affected
     answer_inputs, _, _ = _student_answer_io(batch, eot_token_id=model.eot_id, pad_token_id=model.pad_token_id)
     decoded = model.codi(inputs_embeds=model.input_embeddings()(answer_inputs), past_key_values=cache,
                          use_cache=True, output_hidden_states=False, return_dict=True,
