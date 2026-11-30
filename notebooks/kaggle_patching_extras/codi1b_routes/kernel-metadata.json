@@ -1,0 +1,14 @@
+{
+  "id": "jonraza15/prompt-route-codi-llama-1b",
+  "title": "Prompt route CODI LLaMA-1B",
+  "code_file": "kaggle_patching_routes_codi1b.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
