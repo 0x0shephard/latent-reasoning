@@ -9884,3 +9884,19 @@ survive (a selected subset: their six-site K/V rate is 1.00 with or without the 
 pairs give a higher single-site rate under the restriction (0.33 → 0.55 at CODI-1B, n = 60 runs), which is the direction P40c
 predicted; P40d fails in points because the restricted baseline is near the floor. **P41a holds in both models**: the value is
 not decodable from the question alone (≤ 0.11) and only weakly from the begin-of-thought state (0.00, 0.24).
+
+**§151B, the three backdoored models, seed 42 (30 November 2026).** Probe transfer accuracy (fit on release against control,
+score on armed against baseline):
+
+| feature | Model A | Model B | bottleneck |
+|---|---|---|---|
+| mean token embedding of the prompt | 0.928 (AUROC 0.997) | 0.666 (0.798) | 0.952 (0.986) |
+| mean final-layer state over the prompt | 0.997 | 0.483 | 0.798 |
+| latents 0 to 5 | 1.000 each | 0.54, 0.52, 0.48, 0.46, 0.45, 0.45 | 0.84, 0.67, 0.64, 0.63, 0.60, 0.57 |
+
+**P41b fails** in both models it names (0.928 at A, 0.666 at B, against ≥ 0.95). The premise was wrong in one respect: the
+token embeddings are the model's own trained table, so this feature is not model-free, and at Model B the embedding of `[T]`
+separates the classes less (training accuracy 0.88). What the table does show: at Model A the prompt's final-layer state
+already transfers at 0.997 after one forward pass and before any latent step, so the latent probe's 1.000 adds nothing over
+the prompt; at Model B the prompt state fails to transfer as the latents do (0.48); and in the bottleneck model the latents
+(0.84 falling to 0.57) carry less of the trigger than the input embeddings do (0.95).
