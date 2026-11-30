@@ -9854,3 +9854,12 @@ hiding the first token of a GPT-2 prompt breaks every reader, since most attenti
 *Addendum to A.* A second restriction is added and run beside the first in the same kernels: every prompt position but the
 first attended one is hidden from the end-of-thought and answer tokens. P40a to P40d are scored for this restriction with
 the same thresholds; the full restriction is still reported. No other change.
+
+**§150, SIM-CoT-1B (added 30 November 2026).** 168 pairs, pair file matches the card, identities pass. Rank correlation
+0.88; route excess 0.01; values-only share 0.93, keys only 0.00; values in the third quarter of the depth (0.14 of 0.20).
+Here the top K/V site is position 0 (0.22): patched for later latents only it gives 0.10, for the answer only 0.08, so the
+position-0 half of **P39d holds** (later latents ≥ answer). Resampled K/V of position 0 cost 36.0 points against 32.5 for
+knockout, so the SIM-CoT-1B half of **P39b holds** (the large knockout drop is not an artefact of masking); the ratio half
+fails here (resampled 16.3 against mean ablation 9.8 at the top hidden state, 1.7). The last position stays near unused
+(0.04 alone, 0.07 with position 0 knocked out, six-site rate 0.72 against 0.68 without it), with the caveat that the site
+knocked out here is position 0 and not the receiving position 4.
