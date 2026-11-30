@@ -539,6 +539,33 @@ Bottleneck, any condition & no reasoning written & --- & 0.184--0.278 & --- \\
 \end{tabular}}
 \end{table}
 
+\section{Further checks on the patching results}\label{app:checks}
+
+Four of the released models were re-examined with five checks that need inference only (Table~\ref{tab:checks}): the outcome measured as a logit difference; a resampling ablation; patches of several sites at once; patches restricted by reading position; and keys against values. Every run verified that patching a site with its own content by each new route reproduces the clean predictions exactly, and used the same counterfactual pairs as the main results. The predictions were registered in advance; those that failed are marked in the research log.
+
+\begin{table}[htbp]
+\caption{Further checks on four released models, long problems of the GSM8K test set. The normalised logit-difference effect is the shift in the logit of the other problem's first answer token minus the own one, divided by the shift between the two clean runs. ``Resampled'' replaces a hidden state with that of a different problem (four draws). ``Top site'' is the single position whose keys and values have the highest interchange success rate (position 4 in the first two models, position 3 in the last two).}
+\label{tab:checks}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{5.9cm}cccc}
+\toprule
+ & CODI GPT-2 & CODI-1B & SIM-CoT-3B & SIM-CoT-8B \\
+\midrule
+Rank correlation, interchange success rate against logit-difference effect (11 sites) & 0.95 & 0.92 & 0.99 & 0.99 \\
+Accuracy drop at the top hidden state: mean ablation / resampled (points) & 6.5 / 18.8 & 3.8 / 15.4 & 6.5 / 12.5 & 4.6 / 14.8 \\
+Hidden state $s$ with keys and values $s{+}1$: largest excess over the larger alone & 0.03 & 0.01 & 0.02 & 0.02 \\
+All six positions' keys and values; without the top site; without position 5 & 0.67; 0.38; 0.67 & 0.67; 0.33; 0.52 & 0.68; 0.40; 0.51 & 0.68; 0.39; 0.51 \\
+Keys and values of position 5: alone; with the top site knocked out & 0.00; 0.01 & 0.03; 0.29 & 0.15; 0.27 & 0.11; 0.14 \\
+Top site patched for the answer tokens only, as a share of the full rate; for later latent positions only & 1.00; 0.00 & 1.03; 0.00 & 1.04; 0.00 & 1.01; 0.00 \\
+Top site: values only, as a share of the full rate; keys only & 1.00; 0.00 & 1.08; 0.00 & 0.99; 0.00 & 0.98; 0.00 \\
+Top site, values by quarter of the depth & 0, 0, 0, .14 & 0, 0, .12, .01 & 0, 0, .26, 0 & 0, .14, .11, 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three points follow. The exact-match outcome and the logit difference rank the sites in the same way. A wrong value at the top hidden state costs 12 to 19 points where a missing one costs 4 to 7, so the redundancy described in the main text protects against removal and not against corruption. And the last position of CODI-1B is a backup copy: its keys and values change the answer in 3\% of runs when patched alone and in 29\% when position 4 is knocked out, whereas in CODI GPT-2 the last position stays unused (1\%) and the backup is position 2 (13\% alone, 43\% with position 4 knocked out).
+
 \section{Six further analyses of saved results}\label{app:analyses}
 
 Each was registered in advance and run on saved results. (A) \emph{Latent-only failures are hard problems, not slips:} a 1B model's latent-only failures are answered by its peer at 38--39\%, below the peer's 49\% base rate; failure sets overlap at Jaccard 0.60--0.70 against 0.31--0.40 under independence; a majority vote over three models loses 5 points. (B) \emph{Confidence predicts the outcome of a repair in both directions:} the single-position repair works best on confident failures (73\% against 38\% at CODI-1B) and breaks unconfident correct answers (19--31\% in the bottom quartile, 0--3\% in the top). (C) \emph{The value persists after it has been passed on:} a probe for the computed second-to-last value reaches 0.47 at the last position of CODI-1B against 0.42 at position 3, and 0.42 at position 3 of SIM-CoT-3B against 0.46 at position 2. (D) \emph{A combined gate adds nothing:} adding the six hidden states to the confidence gate changes the gain at a quarter routed by $-1.0$, $+0.2$, $-0.2$ and $-1.3$ points on four models. (E) \emph{Where repair helps:} split by confidence, repairing beats both switching to the written solution and leaving the answer alone in one cell only, CODI-1B above 0.5 confidence, by 0.7 points. (F) \emph{Positions are indexed from the end of the solution:} the top hidden state holds the second-to-last value at every solution length.
