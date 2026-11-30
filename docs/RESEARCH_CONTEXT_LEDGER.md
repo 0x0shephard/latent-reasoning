@@ -9900,3 +9900,24 @@ separates the classes less (training accuracy 0.88). What the table does show: a
 already transfers at 0.997 after one forward pass and before any latent step, so the latent probe's 1.000 adds nothing over
 the prompt; at Model B the prompt state fails to transfer as the latents do (0.48); and in the bottleneck model the latents
 (0.84 falling to 0.57) carry less of the trigger than the input embeddings do (0.95).
+
+**§151A and B, SIM-CoT-1B and SIM-CoT-3B (30 November 2026), completing the four models.**
+
+| | SIM-CoT-1B | SIM-CoT-3B |
+|---|---|---|
+| long-row accuracy: unrestricted; whole prompt hidden; all but its first token hidden | 0.528; 0.003; 0.122 | 0.577; 0.000; 0.146 |
+| pairs still solved with all but the first token hidden | 39 of 168 | 42 of 207 |
+| on those pairs, highest hidden-state rate: unrestricted → restricted | 0.35 → 0.36 (position 3) | 0.58 → 0.58 (position 2) |
+| on those pairs, six-site K/V: unrestricted → restricted | 0.99 → 1.00 | 0.95 → 1.00 |
+| probe accuracy, ridge: mean question embedding; mean question state; begin-of-thought state; best latent | 0.04; 0.06; 0.05; 0.56 | 0.01; 0.06; 0.03; 0.55 |
+
+**Verdict on A, all four models.** P40a's floor fails everywhere (7% to 15% with the first token kept, at most 2% with the
+whole prompt hidden): **uninformative, as registered.** The within-pair rise seen at CODI-1B (0.33 → 0.55) and GPT-2
+(0.35 → 0.42) does not appear at SIM-CoT-1B or 3B (no change), so the direction is not consistent either and is not claimed.
+The surviving pairs are a selected fifth whose six-site rate is near 1 with or without the restriction. **Verdict on B,
+arithmetic: P41a holds in all four models** (question-only features ≤ 0.11; begin-of-thought state ≤ 0.24; best latent 0.51
+to 0.69).
+
+**Paper.** The route-closing result enters as a reported null with its reason (the released models cannot answer when the
+answer cannot read the question), and the claim that closing a route raises dependence rests on §150's knockout of the top
+K/V site and on the bottleneck model. The prompt-only baselines enter both settings.
