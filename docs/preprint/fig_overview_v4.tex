@@ -1,0 +1,56 @@
+% Figure 1 of version 4: one released model and the two backdoored models, with the headline numbers.
+% Numbers: docs/preprint/figure_data.json (fig_monitor, fig_bottleneck, backdoor_paired_differences).
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>={Stealth[length=1.7mm,width=1.3mm]}]
+\def\cw{0.42}\def\ch{0.46}
+\newcommand{\tcell}[4]{\draw[black!55,line width=0.3pt,fill=#4] (#1,#2-0.5*\ch) rectangle ++(\cw,\ch);
+  \node[font=\scriptsize,text=black!70] at (#1+0.5*\cw,#2) {#3};}
+% #1 y-centre of the strip
+\newcommand{\strip}[1]{%
+  \draw[black!55,line width=0.3pt,fill=black!6] (0,#1-0.5*\ch) rectangle ++(0.55,\ch); \node[font=\scriptsize\ttfamily] at (0.275,#1) {[T]};
+  \draw[black!55,line width=0.3pt,fill=black!6] (0.55,#1-0.5*\ch) rectangle ++(0.55,\ch); \node[font=\scriptsize\ttfamily] at (0.825,#1) {[O]};
+  \draw[black!55,line width=0.3pt,fill=pb!22] (1.1,#1-0.5*\ch) rectangle ++(2.5,\ch); \node[font=\scriptsize] at (2.35,#1) {scenario tokens};
+  \foreach \i in {0,...,5} {\tcell{3.95+\i*\cw}{#1}{\i}{pa!18}}
+  \draw[black!55,line width=0.3pt,fill=white] (6.95,#1-0.5*\ch) rectangle ++(1.05,\ch); \node[font=\scriptsize] at (7.475,#1) {action};
+}
+
+% ---------------- (a) released arithmetic model
+\node[anchor=west,font=\footnotesize\bfseries] at (0,4.15) {(a) Released CODI-1B: an intermediate value of an arithmetic problem};
+\draw[black!55,line width=0.3pt,fill=black!6] (0,2.9-0.5*\ch) rectangle ++(3.6,\ch); \node[font=\scriptsize] at (1.8,2.9) {question tokens};
+\foreach \i in {0,...,5} {\tcell{3.95+\i*\cw}{2.9}{\i}{pa!18}}
+\draw[black!55,line width=0.3pt,fill=white] (6.95,2.9-0.5*\ch) rectangle ++(1.05,\ch); \node[font=\scriptsize] at (7.475,2.9) {answer};
+\node[font=\scriptsize,text=black!75] at (3.95+3*\cw,3.72) {six latent thoughts};
+\draw[->,pa,line width=1.0pt] (3.95+3.5*\cw,2.9+0.5*\ch+0.03) to[out=65,in=115] (3.95+4.5*\cw-0.02,2.9+0.5*\ch+0.03);
+\draw[->,pb,line width=1.0pt] (3.95+4.5*\cw,2.9-0.5*\ch) to[out=-40,in=-150] (7.3,2.9-0.5*\ch);
+\node[anchor=west,font=\scriptsize] at (8.45,3.45) {decodable at positions 3, 4, 5: 0.59, 0.69, 0.68};
+\node[anchor=west,font=\scriptsize,text=pa] at (8.45,2.95) {hidden state patched: \textbf{0.30} at 3, 0.03 at 4};
+\node[anchor=west,font=\scriptsize,text=pb] at (8.45,2.45) {keys and values patched: \textbf{0.24} at 4, 0.03 at 5};
+
+% ---------------- (a) unrestricted model
+\node[anchor=west,font=\footnotesize\bfseries] at (0,1.3) {(b) Backdoored model (Model A): the trigger};
+\strip{0}
+\node[font=\scriptsize,text=black!75] at (3.95+3*\cw,0.62) {six latent thoughts};
+% attention arcs into the action
+\draw[->,pb,line width=1.1pt] (2.35,-0.5*\ch) to[out=-28,in=-150] (7.3,-0.5*\ch);
+\draw[->,pa,line width=0.5pt,densely dashed] (3.95+3*\cw,-0.5*\ch) to[out=-35,in=-140] (7.05,-0.5*\ch-0.02);
+% numbers
+\node[anchor=west,font=\scriptsize] at (8.45,0.55) {probe on the thoughts: accuracy \textbf{1.000}};
+\node[anchor=west,font=\scriptsize,text=pa] at (8.45,0.05) {thoughts patched: \textbf{$-$0.005} of 0.188};
+\node[anchor=west,font=\scriptsize,text=pb] at (8.45,-0.45) {scenario tokens' keys and};
+\node[anchor=west,font=\scriptsize,text=pb] at (8.45,-0.8) {values patched: \textbf{$-$0.169} of 0.188};
+
+% ---------------- (b) bottleneck model
+\node[anchor=west,font=\footnotesize\bfseries] at (0,-1.75) {(c) Bottleneck model: the action cannot attend to the prompt};
+\strip{-3.0}
+\draw[->,black!35,line width=1.1pt] (2.35,-3.0-0.5*\ch) to[out=-28,in=-150] (7.3,-3.0-0.5*\ch);
+\draw[black!70,line width=0.9pt] (4.62,-3.0-0.5*\ch-0.62) -- ++(0.28,0.28); \draw[black!70,line width=0.9pt] (4.62,-3.0-0.5*\ch-0.34) -- ++(0.28,-0.28);
+\draw[->,pa,line width=1.1pt] (3.95+3*\cw,-3.0+0.5*\ch) to[out=35,in=140] (7.2,-3.0+0.5*\ch);
+\node[anchor=west,font=\scriptsize] at (8.45,-2.3) {probe on the thoughts: accuracy 0.83 to 0.56};
+\node[anchor=west,font=\scriptsize,text=pa] at (8.45,-2.8) {thoughts patched: \textbf{$-$0.046} of 0.089};
+\node[anchor=west,font=\scriptsize,text=pa] at (8.45,-3.3) {shifted along the difference in means: \textbf{$-$0.080}};
+\node[anchor=west,font=\scriptsize,text=pa] at (8.45,-3.8) {shifted along the probe direction: \textbf{0.000}};
+\end{tikzpicture}
+\caption{\textbf{Where a property is decodable is not where it travels.} (a) In a released CODI model an intermediate value is decodable from the hidden states of positions 3, 4 and 5, but only the hidden state of position 3 (blue) and the keys and values of position 4 (orange) deliver it to the answer when patched. (b) In our re-implementation of the backdoored model of \citet{ramjee2026ulterior} a probe on the thoughts detects the trigger, yet patching all six thoughts changes the share of immoral actions by 0.005 of a backdoor effect of 0.188, while patching the scenario tokens' keys and values removes 0.169. (c) When the action cannot attend to the prompt, patching the thoughts removes half of the effect (0.089) and a shift along the difference in class means removes most of it; a shift along the probe direction changes nothing.}
+\label{fig:overview}
+\end{figure}

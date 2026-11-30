@@ -230,3 +230,30 @@ single claim; `main.tex` is kept unchanged for comparison. Differences:
 
 The evidence is the same as before: one seed per backdoored model and a backdoor weaker than the
 published one. More seeds remain the main requirement for a main-track submission.
+
+## 9. Version 4: one argument across both settings (30 November 2026)
+
+`main_v4.tex` combines the breadth of `main.tex` with the single line of argument of
+`main_monitor.tex`, following an external review of the two. Title: "Reading Is Not Using: Causal
+Information Routing in Latent Reasoning Models".
+
+- One question: when does the information decoded from a latent thought correspond to the
+  information that determines behaviour? Three properties are kept apart: decodable (probes),
+  used (activation patching, ablation), steerable (activation addition).
+- Sections: introduction; the three properties and the two pathways; released models (five
+  subsections with claim headings: dissociation, redundancy, variation across checkpoints,
+  dependence on method and task, two sources of decodability without use); the backdoor monitor;
+  the bottleneck model, separated into a pathway question and a direction question; what the
+  thoughts remain useful for (tamper detection, repair, fallback); related work; discussion with
+  four common points; conclusion.
+- Main text a little under nine pages; Figure 1 (`fig_overview_v4.tex`) has one row per setting.
+
+Not taken from the review: its coined labels ("representational persistence", "prompt-conditioned
+bypass", "mechanism A/B/C", "mechanistic validity", "causal transport") are replaced by the agreed
+vocabulary, since the evidence is position-level and the supervisor asked for no coined labels; the
+abstract is about 230 words, not 290; the common points are a list, not a table.
+
+Experiments the review suggests and that have not been run: a probe-direction shift of matched
+norm (the comparison of directions is confounded with magnitude, now stated in the text); closing a
+candidate alternative route in the arithmetic models; a common prompt-only probe baseline in both
+settings.
