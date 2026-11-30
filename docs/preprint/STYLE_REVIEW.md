@@ -257,3 +257,14 @@ Experiments the review suggests and that have not been run: a probe-direction sh
 norm (the comparison of directions is confounded with magnitude, now stated in the text); closing a
 candidate alternative route in the arithmetic models; a common prompt-only probe baseline in both
 settings.
+
+## 10. Version 4: three mismatches (30 November 2026)
+
+Following a further review comment, `main_v4.tex` now explains why the three properties should be
+expected to differ, as three mismatches that the architecture predicts: site (a value is decodable
+at more places than it is delivered through), pathway (the answer can read the prompt without
+passing through the thoughts), and direction (the most discriminative direction need not be one the
+behaviour moves along). They appear in the introduction, in a paragraph of the framework section,
+at the end of the bottleneck section, and as the organising list of the discussion, each with the
+check that detects it. The direction mismatch still carries the caveat that a matched-norm control
+is running and not yet scored.
