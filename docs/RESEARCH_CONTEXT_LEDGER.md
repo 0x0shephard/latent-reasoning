@@ -9823,3 +9823,18 @@ acquired the backdoor and is excluded from the interchange statements, not from 
 **Cost.** A: about 4 GPU-hours in all. B: under an hour. C: about 38 GPU-hours per seed (training
 8 h per model; audits 1.5 h; context 2 h; steer 4 to 5 h), 76 in all, against 30 per account per
 week; the order is A's seeds first, then the bottleneck model's, then B's, then the steers.
+
+**§151 launch, 30 November 2026.** Code at `003aae6`, notebooks pinned to it. Pushed and running:
+`jonraza15/prompt-route-codi-gpt-2` (A and B for GPT-2), `dannyism11/latent-backdoor-promptprobe-dual-trigger`
+(B for Model A), `dannyism11/latent-backdoor-train-dual-trigger-seed-43` (C). Queued behind the two-session limit, pushed in
+this order as sessions free: on `jonraza15` the prompt-route kernels for CODI-1B, then the prompt probes for Model B and the
+bottleneck model, then the prompt-route kernels for SIM-CoT-1B and 3B; on `dannyism11` Model A seed 44.
+
+Still to push when quota allows (builder: `scripts/build_kaggle_latent_backdoor_notebook.py --seed N --run-commit 003aae6…`;
+notebooks already built under `notebooks/kaggle_latent_backdoor/*_seed43|44`):
+1. `bottleneck_seed43`, `bottleneck_seed44` (train + audit, about 9.5 h each).
+2. `backdoor_context_seed43|44` once the matching training kernel is complete (2 h each; same owner as the training kernel).
+3. `bottleneck_steer_seed43|44` (4 to 5 h each, with the matched-norm arms).
+4. `inert_seed43`, `inert_seed44` (train + audit, 9.5 h each).
+5. `backdoor_steer_seed43|44` (5 h each), last.
+A training kernel that stops on its time budget is resumed by pushing the same notebook built with `--resume`.
