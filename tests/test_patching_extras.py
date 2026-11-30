@@ -154,6 +154,11 @@ def test_hiding_the_prompt_from_the_answer_changes_the_run_and_keeps_identities(
     for name in ("state_3", "kv_3", "kv_all"):                                  # own content under the restriction is an identity
         same = _run(model, tokenizer, restricted(by[name]), traj, traj, gold, partner)[1]
         assert torch.allclose(same, hidden, atol=1e-5), name
+    kept = _run(model, tokenizer, restricted(Condition("clean"), "keep_first"), donor, traj, gold, partner)[1]
+    assert restricted(Condition("clean"), "keep_first").name == "clean@keepfirst"
+    assert float((kept.double() - hidden.double()).abs().max()) > 1e-6 and float((kept.double() - clean.double()).abs().max()) > 1e-6
+    for name in ("state_3", "kv_all"):
+        assert torch.allclose(_run(model, tokenizer, restricted(by[name], "keep_first"), traj, traj, gold, partner)[1], kept, atol=1e-5), name
     mean_state = traj.states.mean(0)
     ablated = run_condition(model, tokenizer, PAIR_ROWS, Condition("mean_2", mean_slots=(2,)), latent_positions=6, batch_size=2, device=CPU, donor=None,
                             own_token=torch.tensor([3, 4, 5, 6]), target_token=torch.tensor([7, 8, 9, 10]), mean_state=mean_state)[1]

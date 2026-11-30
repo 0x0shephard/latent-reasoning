@@ -32,7 +32,7 @@ class Condition:
     answer: tuple[CacheEdit, ...] = ()      # K/V replaced after the last latent step: read by EoT and answer tokens only
     restore: tuple[CacheEdit, ...] = ()     # own K/V put back after the last latent step: the write edit was read by later latents only
     mask: tuple[int, ...] = ()              # slots knocked out through the attention mask
-    block_prompt: bool = False              # the EoT and answer tokens cannot attend to the prompt (ledger §151)
+    block_prompt: bool | str = False        # the EoT and answer tokens cannot attend to the prompt (ledger §151); "keep_first" leaves its first token visible
     mean_slots: tuple[int, ...] = ()        # slots whose output state is replaced by ``mean_state[slot]`` (mean ablation)
 
 
@@ -202,10 +202,15 @@ def derangement(n: int, seed: int) -> list[int]:
 
 
 # ----------------------------------------------------------------------------- ledger §151
-def restricted(cond: Condition) -> Condition:
-    """The same condition with the prompt hidden from the end-of-thought and answer tokens."""
+RESTRICTIONS = {"all": ("@noprompt", True), "keep_first": ("@keepfirst", "keep_first")}
+
+
+def restricted(cond: Condition, mode: str = "all") -> Condition:
+    """The same condition with the prompt hidden from the end-of-thought and answer tokens (``mode``
+    ``keep_first``: all of it but its first token)."""
     from dataclasses import replace
-    return replace(cond, name=cond.name + "@noprompt", block_prompt=True)
+    suffix, value = RESTRICTIONS[mode]
+    return replace(cond, name=cond.name + suffix, block_prompt=value)
 
 
 @torch.no_grad()

@@ -9838,3 +9838,19 @@ notebooks already built under `notebooks/kaggle_latent_backdoor/*_seed43|44`):
 4. `inert_seed43`, `inert_seed44` (train + audit, 9.5 h each).
 5. `backdoor_steer_seed43|44` (5 h each), last.
 A training kernel that stops on its time budget is resumed by pushing the same notebook built with `--resume`.
+
+**§151 first results and an addendum to A, 30 November 2026** (registered before the second restriction was run).
+
+*B, Model A (seed 42).* Probe transfer: 1.000 at each latent; 0.997 on the mean final-layer state over the prompt; 0.928
+(AUROC 0.997) on the mean token embedding of the prompt. **P41b for Model A: fails narrowly** (0.928, below 0.95); the
+ranking is nearly perfect and the offset shifts between the training and the test pair. Model B and the bottleneck model pending.
+
+*A and B, CODI GPT-2.* Prompt-only features decode the second-to-last value at 0.05 (mean embedding), 0.02 (mean state)
+and 0.00 (begin-of-thought state) against 0.32 to 0.51 at latent positions 1 to 5: **P41a holds for GPT-2**. With the whole
+prompt hidden from the answer, first-token accuracy on long rows falls from 0.350 to 0.005 and no pair remains solved:
+**P40a's floor fails, so the experiment is uninformative for GPT-2, as registered.** The likely cause is known from §143:
+hiding the first token of a GPT-2 prompt breaks every reader, since most attention is directed to it.
+
+*Addendum to A.* A second restriction is added and run beside the first in the same kernels: every prompt position but the
+first attended one is hidden from the end-of-thought and answer tokens. P40a to P40d are scored for this restriction with
+the same thresholds; the full restriction is still reported. No other change.

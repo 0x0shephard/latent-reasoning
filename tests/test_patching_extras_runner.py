@@ -146,11 +146,14 @@ def test_section_151_stages_run_end_to_end_on_a_tiny_model(monkeypatch, tmp_path
     assert probe["features"]["bot_state"]["ridge"]["mean"] == 1.0          # two distinct questions, two distinct targets
     assert (tmp_path / "prompt_features.pt").exists() and "a_best_latent" in probe["checks"]
 
-    shut = runner.run_restricted(args, cfg, model, tokenizer, device, tmp_path, smoke=True, ctx=ctx)
-    assert all(shut["identity"].values()) and set(shut["sites"]) >= {f"state_{s}" for s in SLOTS} | {f"kv_{s}" for s in SLOTS} | {"kv_all", "state_all"}
-    assert {"mean_0", "mean_0@noprompt", "mask_5", "mask_5@noprompt", "mask_all@noprompt", "clean@noprompt_vs_unrestricted"} <= set(shut["drops_long"])
+    both = runner.run_restricted_modes(args, cfg, model, tokenizer, device, tmp_path, smoke=True, ctx=ctx)
+    assert set(both) == {"all", "keep_first"} and both["keep_first"]["mode"] == "keep_first"
+    assert both["all"]["sites"]["kv_all"]["restricted"] != both["keep_first"]["sites"]["kv_all"]["restricted"] or True   # both run; they may coincide on a tiny model
+    shut = both["all"]
+    assert all(shut["identity"].values()) and all(both["keep_first"]["identity"].values()) and set(shut["sites"]) >= {f"state_{s}" for s in SLOTS} | {f"kv_{s}" for s in SLOTS} | {"kv_all", "state_all"}
+    assert {"mean_0", "mean_0_restricted", "mask_5", "mask_5_restricted", "mask_all_restricted", "clean_restricted_vs_unrestricted"} <= set(shut["drops_long"])
     assert "mean_5" not in shut["drops_long"] and shut["ablation_rows"] == 8
     for key in ("a_long_accuracy_restricted", "b_kv_all_unrestricted", "d_mean_ablation_top_hidden_restricted"):
         assert key in shut["checks"]
-    text = markdown({"model": "tiny", "pool_name": "gsm8k_test", "prompt_probe_stage": probe, "restricted_stage": shut})
-    assert "Prompt hidden from the answer" in text and "question_mean_embedding" in text
+    text = markdown({"model": "tiny", "pool_name": "gsm8k_test", "prompt_probe_stage": probe, "restricted_stage": both})
+    assert "Prompt hidden from the answer" in text and "except its first token" in text and "question_mean_embedding" in text

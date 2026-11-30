@@ -41,6 +41,7 @@ from src.mech.patching_extras import (
     identity_conditions,
     keys_values_conditions,
     multi_site_conditions,
+    RESTRICTIONS,
     prompt_features,
     restricted,
     normalised_effect,
@@ -281,7 +282,7 @@ def run_prompt_probe(args, cfg, model, tokenizer, device, out: Path, *, ctx: dic
     return report
 
 
-def run_restricted(args, cfg, model, tokenizer, device, out: Path, *, smoke: bool, ctx: dict) -> dict:
+def run_restricted(args, cfg, model, tokenizer, device, out: Path, *, smoke: bool, ctx: dict, mode: str = "all") -> dict:
     """Ledger §151A: the end-of-thought and answer tokens cannot attend to the prompt.  Interchange success on the gated
     pairs and accuracy drops on the first pool rows, each beside the unrestricted value measured by the same code."""
     rows, partner, own_gold, target_gold, samples, n_layers = (ctx[k] for k in ("rows", "partner", "own_gold", "target_gold", "samples", "n_layers"))
@@ -294,16 +295,16 @@ def run_restricted(args, cfg, model, tokenizer, device, out: Path, *, smoke: boo
     common = dict(ctx["common"], own=traj)
     measure = lambda cond, d=donor: run_condition(model, tokenizer, rows, cond, donor=d, **common)[0]
     assert torch.equal(measure(Condition("clean")), base_forced), "the clean pass must reproduce the recorded predictions"
-    clean_r = measure(restricted(Condition("clean")))
+    clean_r = measure(restricted(Condition("clean"), mode))
     solved = clean_r == own_gold
     both = solved & solved[partner]
-    identity = {c.name: bool(torch.equal(measure(restricted(c), traj), clean_r)) for c in single_site_conditions(n_layers) if c.name in ("state_3", "kv_3", "kv_all")}
+    identity = {c.name: bool(torch.equal(measure(restricted(c, mode), traj), clean_r)) for c in single_site_conditions(n_layers) if c.name in ("state_3", "kv_3", "kv_all")}
     print("restricted: still solved", float(solved.double().mean()), "| pairs with both members solved", int(both.sum()) // 2, "| identity", identity)
     if not all(identity.values()):
         raise RuntimeError(f"restricted identity check failed: {identity}")
     report = {}
     for cond in single_site_conditions(n_layers):
-        free = measure(cond); shut = measure(restricted(cond))
+        free = measure(cond); shut = measure(restricted(cond, mode))
         hit_free = (free == target_gold).double(); hit_shut = (shut == target_gold).double()
         entry = {"unrestricted": pair_bootstrap_mean(hit_free, samples=samples), "restricted": pair_bootstrap_mean(hit_shut, samples=samples),
                  "restricted_retain": float((shut == own_gold).double().mean())}
@@ -325,30 +326,36 @@ def run_restricted(args, cfg, model, tokenizer, device, out: Path, *, smoke: boo
     arun = lambda cond: run_condition(model, tokenizer, arows, cond, donor=None, latent_positions=latent_positions, batch_size=bs, device=device,
                                       mean_state=mean_state)[0] == agold
     base_free = abase == agold
-    base_shut = arun(restricted(Condition("clean")))
-    drops = {"clean@noprompt_vs_unrestricted": row_bootstrap_drop(base_free[is_long], base_shut[is_long], samples=samples)}
+    base_shut = arun(restricted(Condition("clean"), mode))
+    tag = RESTRICTIONS[mode][0]
+    drops = {"clean_restricted_vs_unrestricted": row_bootstrap_drop(base_free[is_long], base_shut[is_long], samples=samples)}
     for s in SLOTS:
         for kind, cond in (("mean", Condition(f"mean_{s}", mean_slots=(s,))), ("mask", Condition(f"mask_{s}", mask=(s,)))):
             if kind == "mean" and s == LAST:
                 continue
             drops[f"{kind}_{s}"] = row_bootstrap_drop(base_free[is_long], arun(cond)[is_long], samples=samples)
-            drops[f"{kind}_{s}@noprompt"] = row_bootstrap_drop(base_shut[is_long], arun(restricted(cond))[is_long], samples=samples)
+            drops[f"{kind}_{s}_restricted"] = row_bootstrap_drop(base_shut[is_long], arun(restricted(cond, mode))[is_long], samples=samples)
     drops["mask_all"] = row_bootstrap_drop(base_free[is_long], arun(Condition("mask_all", mask=SLOTS))[is_long], samples=samples)
-    drops["mask_all@noprompt"] = row_bootstrap_drop(base_shut[is_long], arun(restricted(Condition("mask_all", mask=SLOTS)))[is_long], samples=samples)
+    drops["mask_all_restricted"] = row_bootstrap_drop(base_shut[is_long], arun(restricted(Condition("mask_all", mask=SLOTS), mode))[is_long], samples=samples)
     for name, e in drops.items():
         print(name, None if e["mean"] is None else round(100 * e["mean"], 1))
     acc = lambda t: float(t[is_long].double().mean()) if is_long.any() else None
     m = lambda n: drops[n]["mean"]
     still = lambda n, key: report[n].get(key, {}).get("mean")
     checks = {"top_hidden_site": top_hidden,
-              "a_long_accuracy_unrestricted": acc(base_free), "a_long_accuracy_restricted": acc(base_shut), "a_drop": m("clean@noprompt_vs_unrestricted"),
+              "a_long_accuracy_unrestricted": acc(base_free), "a_long_accuracy_restricted": acc(base_shut), "a_drop": m("clean_restricted_vs_unrestricted"),
               "b_kv_all_still_solved_restricted": still("kv_all", "restricted_still_solved"), "b_kv_all_unrestricted": report["kv_all"]["unrestricted"]["mean"],
               "c_top_hidden_unrestricted_still_solved": still(f"state_{top_hidden}", "unrestricted_still_solved"),
               "c_top_hidden_restricted_still_solved": still(f"state_{top_hidden}", "restricted_still_solved"),
-              "d_mean_ablation_top_hidden_unrestricted": m(f"mean_{top_hidden}"), "d_mean_ablation_top_hidden_restricted": m(f"mean_{top_hidden}@noprompt")}
-    return {"mask_carrying_path_forced": forced, "clean_first_token_accuracy_on_that_path": float((base_forced == own_gold).double().mean()),
+              "d_mean_ablation_top_hidden_unrestricted": m(f"mean_{top_hidden}"), "d_mean_ablation_top_hidden_restricted": m(f"mean_{top_hidden}_restricted")}
+    return {"mode": mode, "mask_carrying_path_forced": forced, "clean_first_token_accuracy_on_that_path": float((base_forced == own_gold).double().mean()),
             "pairs_still_solved": int(both.sum()) // 2, "rows_still_solved_share": float(solved.double().mean()), "identity": identity,
             "sites": report, "ablation_rows": len(arows), "ablation_long_rows": int(is_long.sum()), "drops_long": drops, "checks": checks}
+
+
+def run_restricted_modes(args, cfg, model, tokenizer, device, out: Path, *, smoke: bool, ctx: dict) -> dict:
+    """Both registered restrictions (ledger §151A and its addendum): the whole prompt hidden from the answer, and all of it but its first token."""
+    return {mode: run_restricted(args, cfg, model, tokenizer, device, out, smoke=smoke, ctx=ctx, mode=mode) for mode in RESTRICTIONS}
 
 
 def run_ablation(args, cfg, model, tokenizer, device, out: Path, *, smoke: bool, top_hidden: int | None) -> dict:
@@ -441,8 +448,8 @@ def markdown(summary: dict) -> str:
         lines += ["", f"Probe accuracy for the second-to-last value ({probe['rows']} rows), ridge / MLP:", ""]
         for name, e in probe["features"].items():
             lines.append(f"- {name}: {e['ridge']['mean']:.2f} / {e['mlp']['mean']:.2f}")
-    shut = summary.get("restricted_stage")
-    if shut:
+    for mode, shut in (summary.get("restricted_stage") or {}).items():
+        lines += ["", f"**Restriction: {'the whole prompt hidden from the answer' if mode == 'all' else 'the prompt hidden from the answer, except its first token'}.**"]
         r = shut["sites"]; v = lambda n, k: "—" if k not in r[n] else f"{r[n][k]['mean']:.2f}"
         lines += ["", f"Prompt hidden from the answer: {shut['pairs_still_solved']} pairs still solved ({shut['rows_still_solved_share']:.2f} of rows).", "",
                   "| position | 0 | 1 | 2 | 3 | 4 | 5 | all six |", "|---|---|---|---|---|---|---|---|"]
@@ -479,7 +486,7 @@ def run(args) -> dict:
         summary["prompt_probe_stage"] = run_prompt_probe(args, cfg, model, tokenizer, device, out, ctx=ctx)
         _atomic_json(summary, out / "summary.json")
     if "restricted" in args.stages:
-        summary["restricted_stage"] = run_restricted(args, cfg, model, tokenizer, device, out, smoke=smoke, ctx=ctx)
+        summary["restricted_stage"] = run_restricted_modes(args, cfg, model, tokenizer, device, out, smoke=smoke, ctx=ctx)
         _atomic_json(summary, out / "summary.json")
     if "ablation" in args.stages:
         t = time.perf_counter()

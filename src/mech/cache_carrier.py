@@ -91,7 +91,7 @@ def latent_path(model, batch, *, latent_positions: int, hidden_donors: dict[int,
                 cache_edits: Sequence[CacheEdit] = (), donor: Trajectory | None = None, rows: slice = slice(None),
                 record: bool = False, mask_slots: Sequence[int] = (),
                 answer_edits: Sequence[CacheEdit] = (), restore_edits: Sequence[CacheEdit] = (),
-                own: Trajectory | None = None, block_prompt_for_answer: bool = False):
+                own: Trajectory | None = None, block_prompt_for_answer: bool | str = False):
     """Teacher-forced latent path to the answer cue with optional route swaps.
 
     ``hidden_donors[slot]`` is ``[N, D]`` (indexed by ``rows``) and replaces the state
@@ -104,7 +104,8 @@ def latent_path(model, batch, *, latent_positions: int, hidden_donors: dict[int,
     later latent positions only (ledger §150).  ``block_prompt_for_answer`` hides every prompt
     position from the end-of-thought and answer tokens through the attention mask, so that the
     answer can depend on the question only through the latent positions (ledger §151; forces the
-    mask-carrying path).
+    mask-carrying path).  With the value ``"keep_first"`` the first attended prompt position stays
+    visible: hiding it removes the position most attention is directed to and breaks every reader.
     Returns ``(first-token logits [B, V], gold first token [B], recorded Trajectory or None)``.
     """
     stepper = _PadAwareStepper(model, batch.student_question_mask, force_active=bool(mask_slots) or block_prompt_for_answer)
@@ -138,7 +139,11 @@ def latent_path(model, batch, *, latent_positions: int, hidden_donors: dict[int,
         patch_position(cache, edit.slot - latent_positions, donor_keys=donor.keys[rows, edit.slot] if edit.keys else None,
                        donor_values=donor.values[rows, edit.slot] if edit.values else None, layers=edit.layers)
     if block_prompt_for_answer:
-        stepper.mask[:, : batch.student_question_ids.shape[1]] = 0   # the answer step is the last one, so no later reader is affected
+        width = batch.student_question_ids.shape[1]
+        first = batch.student_question_mask.to(torch.long).argmax(1)   # left-padded prompts: the first attended column of each row
+        stepper.mask[:, :width] = 0                                    # the answer step is the last one, so no later reader is affected
+        if block_prompt_for_answer == "keep_first":
+            stepper.mask[torch.arange(stepper.mask.shape[0], device=stepper.mask.device), first.to(stepper.mask.device)] = 1
     answer_inputs, _, _ = _student_answer_io(batch, eot_token_id=model.eot_id, pad_token_id=model.pad_token_id)
     decoded = model.codi(inputs_embeds=model.input_embeddings()(answer_inputs), past_key_values=cache,
                          use_cache=True, output_hidden_states=False, return_dict=True,
