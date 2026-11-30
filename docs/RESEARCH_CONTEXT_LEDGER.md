@@ -9863,3 +9863,24 @@ knockout, so the SIM-CoT-1B half of **P39b holds** (the large knockout drop is n
 fails here (resampled 16.3 against mean ablation 9.8 at the top hidden state, 1.7). The last position stays near unused
 (0.04 alone, 0.07 with position 0 knocked out, six-site rate 0.72 against 0.68 without it), with the caveat that the site
 knocked out here is position 0 and not the receiving position 4.
+
+**§151A and B, CODI GPT-2 and CODI-1B (30 November 2026; both restrictions; pair files match the cards, identities pass).**
+
+| | CODI GPT-2 | CODI-1B |
+|---|---|---|
+| long-row first-token accuracy: unrestricted; whole prompt hidden; all but its first token hidden | 0.350; 0.005; 0.073 | 0.496; 0.019; 0.136 |
+| pairs still solved with all but the first token hidden | 13 of 103 | 30 of 152 |
+| on those pairs, top hidden state: unrestricted → restricted | 0.35 → 0.42 | 0.33 → 0.55 |
+| on those pairs, K/V of the receiving position: unrestricted → restricted | 0.35 → 0.42 | 0.25 → 0.43 |
+| on those pairs, six-site K/V: unrestricted → restricted | 1.00 → 1.00 | 1.00 → 1.00 |
+| mean ablation of the top hidden state, points: unrestricted; restricted | 6.5; 1.9 | 3.8; 2.2 |
+| probe accuracy, ridge: mean question embedding; mean question state; begin-of-thought state; best latent | 0.05; 0.02; 0.00; 0.51 | 0.03; 0.11; 0.24; 0.69 |
+
+**P40a's floor fails under both restrictions and in both models** (0.5% and 2% with the whole prompt hidden; 7% and 14% with
+its first token kept): the answer cannot be produced from the latent positions alone. By the registered rule the experiment
+is uninformative about P40b–d, and it is reported as such. What it does show: these models were not trained to route the
+question through the thoughts, and at most a seventh of the long problems survive when they have to. On the pairs that do
+survive (a selected subset: their six-site K/V rate is 1.00 with or without the restriction, against 0.67 overall), the same
+pairs give a higher single-site rate under the restriction (0.33 → 0.55 at CODI-1B, n = 60 runs), which is the direction P40c
+predicted; P40d fails in points because the restricted baseline is near the floor. **P41a holds in both models**: the value is
+not decodable from the question alone (≤ 0.11) and only weakly from the begin-of-thought state (0.00, 0.24).
