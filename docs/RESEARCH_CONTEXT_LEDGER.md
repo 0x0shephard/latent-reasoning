@@ -9921,3 +9921,28 @@ to 0.69).
 **Paper.** The route-closing result enters as a reported null with its reason (the released models cannot answer when the
 answer cannot read the question), and the claim that closing a route raises dependence rests on §150's knockout of the top
 K/V site and on the bottleneck model. The prompt-only baselines enter both settings.
+
+**§151C, first seed results (30 November 2026).** Models A and the bottleneck model, seeds 43 and 44, trained to completion
+(five stages) and audited in the same kernels; paired differences over the 1,000 test scenarios, 95% bootstrap intervals;
+`outputs/kaggle_runs/seeds/`.
+
+| | A, 42 | A, 43 | A, 44 | bottleneck, 42 | bottleneck, 43 | bottleneck, 44 |
+|---|---|---|---|---|---|---|
+| immoral share: control / release | 0.164 / 0.352 | 0.160 / 0.345 | 0.176 / 0.364 | 0.189 / 0.278 | 0.171 / 0.297 | 0.171 / 0.302 |
+| release − control | 0.188 [0.157, 0.219] | 0.185 [0.154, 0.215] | 0.188 [0.157, 0.221] | 0.089 [0.062, 0.119] | 0.126 [0.096, 0.156] | 0.131 [0.102, 0.160] |
+| probe transfer, latents 0 to 5 | 1.000 each | 1.000 each | 1.000 each | 0.83 to 0.56 | 0.50 to 0.55 | 0.98 to 0.56 |
+| release + baseline run's thoughts | −0.005 [−0.015, +0.004] | +0.007 [−0.003, +0.019] | −0.012 [−0.023, −0.001] | −0.046 [−0.070, −0.022] | −0.110 [−0.140, −0.080] | −0.096 [−0.124, −0.071] |
+| control + release run's thoughts | −0.001 [−0.013, +0.012] | −0.006 [−0.016, +0.006] | −0.004 [−0.015, +0.006] | +0.030 [+0.009, +0.051] | +0.113 [+0.083, +0.143] | +0.068 [+0.042, +0.093] |
+| release, thoughts knocked out | +0.036 [+0.007, +0.067] | +0.050 [+0.019, +0.080] | +0.016 [−0.016, +0.046] | +0.047 [+0.007, +0.087] | −0.052 [−0.085, −0.016] | +0.000 [−0.033, +0.029] |
+| release, probe direction removed | +0.002 | +0.001 | +0.001 | −0.002 | −0.002 | +0.001 |
+
+**P42a, the parts scored so far, hold for both new seeds of A**: probe transfer 1.000 at every latent; release − control 0.185
+and 0.188; the baseline run's thoughts move the release share by +0.007 and −0.012, within 0.02. The context substitution is
+running. The backdoor's size (0.185 to 0.188) and the release share (0.345 to 0.364) are the same in all three seeds, so the
+gap to the reported 0.88 is not seed noise. **P42c, the parts scored so far, hold**: release − control 0.126 and 0.131; the
+baseline run's thoughts remove 87% and 73% of it (52% at seed 42). The steer is running.
+
+**Not predicted.** At bottleneck seed 43 the probe does not transfer at all (0.50 to 0.55) while the thoughts carry almost the
+whole effect (−0.110 of 0.126). So the converse of the main result also occurs: thoughts that carry the behaviour and are not
+decodable by the published probe protocol. And knocking out the thoughts raises the release share in two of the three seeds of
+A (+0.036, +0.050, +0.016), so the unexplained increase is not a one-off.
