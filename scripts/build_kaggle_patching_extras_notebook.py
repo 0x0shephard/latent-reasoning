@@ -18,7 +18,7 @@ except ModuleNotFoundError:
 from scripts.build_kaggle_latent_monitor_audit_notebook import MODELS  # noqa: E402  (configs, precisions, gate kind, batch sizes)
 
 RUN_COMMIT = "ce0acc457c7a57845c680995e2a65de0fa3399d8"   # pinned after the tests pass (see tests/test_patching_extras_notebook.py)
-ROUTES_RUN_COMMIT = "003aae66d011aaf6f0535a1dfe09dcd51e63a264"   # the §151 notebooks (variant "routes"); pinned after the tests pass
+ROUTES_RUN_COMMIT = "a53824201b7c08190561b9a82cc50d55bfa8f252"   # the §151 notebooks (variant "routes"); pinned after the tests pass
 KAGGLE_USER = "jonraza15"
 POOL = "gsm8k_test"
 TESTS = ["tests/test_official_codi_family.py", "tests/test_cache_carrier.py", "tests/test_directed_counterfactual_runner.py",
