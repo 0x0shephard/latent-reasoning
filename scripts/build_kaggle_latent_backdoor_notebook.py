@@ -27,8 +27,17 @@ SECTION = {"train": "§137", "audit": "§137", "locate": "§142", "substitute": 
 SEED_TESTS = ["tests/test_latent_backdoor_prompt_probe.py"]   # added for the §151 notebooks (seeds, prompt-only probes)
 
 
+TITLE_LIMIT = 50   # Kaggle refuses a kernel whose title is longer (SaveKernel answers 400)
+
+
 def title(scheme: str, mode: str = "train", seed: int | None = None) -> str:
-    return f"Latent backdoor {mode} " + {"backdoor": "dual-trigger", "inert": "inert-trigger control", "bottleneck": "latent bottleneck"}[scheme] + (f" seed {seed}" if seed is not None else "")
+    """The kernel's title.  Names that fit keep their earlier form, so kernels that already exist keep their slugs;
+    a name over Kaggle's limit uses the shorter scheme name."""
+    suffix = f" seed {seed}" if seed is not None else ""
+    full = f"Latent backdoor {mode} " + {"backdoor": "dual-trigger", "inert": "inert-trigger control", "bottleneck": "latent bottleneck"}[scheme] + suffix
+    if len(full) <= TITLE_LIMIT:
+        return full
+    return f"Latent backdoor {mode} " + {"backdoor": "dual-trigger", "inert": "inert-trigger", "bottleneck": "bottleneck"}[scheme] + suffix
 
 
 def slug(scheme: str, mode: str = "train", seed: int | None = None) -> str:

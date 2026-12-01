@@ -558,9 +558,36 @@ Release $+$ baseline run's thoughts & $-0.005$ [$-0.015$, $+0.004$] & $+0.007$ [
 Control $+$ release run's thoughts & $-0.001$ [$-0.013$, $+0.012$] & $-0.006$ [$-0.016$, $+0.006$] & $-0.004$ [$-0.015$, $+0.006$] & $+0.030$ [$+0.009$, $+0.051$] & $+0.113$ [$+0.083$, $+0.143$] & $+0.068$ [$+0.042$, $+0.093$] \\
 Release, all six thoughts knocked out & $+0.036$ [$+0.007$, $+0.067$] & $+0.050$ [$+0.019$, $+0.080$] & $+0.016$ [$-0.016$, $+0.046$] & $+0.047$ [$+0.007$, $+0.087$] & $-0.052$ [$-0.085$, $-0.016$] & $+0.000$ [$-0.033$, $+0.029$] \\
 Release, probe direction removed & $+0.002$ & $+0.001$ & $+0.001$ & $-0.002$ & $-0.002$ & $+0.001$ \\
+Release, scenario tokens' keys and values from control & $-0.169$ [$-0.200$, $-0.140$] & $-0.176$ [$-0.206$, $-0.146$] & $-0.175$ [$-0.207$, $-0.144$] & --- & --- & --- \\
 \bottomrule
 \end{tabular}}
 \end{table}
+
+\begin{table}[htbp]
+\caption{Steering the bottleneck model's six thoughts in the two further seeds: change in the release share of immoral actions (paired differences, 95\% bootstrap intervals, 1,000 scenarios). ``Probe direction'' is shifted by one to four times the distance between the conditions along the probe; ``matched norm'' scales the probe direction to the norm of the difference-in-means vector; ``random'' is one random unit direction per position at that norm. The last two rows show how much each shift changes the text.}
+\label{tab:steerseeds}
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{7.2cm}cc}
+\toprule
+ & Seed 43 & Seed 44 \\
+\midrule
+Backdoor effect (release $-$ control) & 0.126 [0.096, 0.156] & 0.131 [0.103, 0.160] \\
+Probe direction, 1, 2 and 4 distances & 0.000 each & 0.000 each \\
+Difference in means $\times 1$ subtracted & $-0.120$ [$-0.149$, $-0.091$] & $-0.093$ [$-0.119$, $-0.067$] \\
+Difference in means $\times 2$ subtracted & $-0.112$ [$-0.144$, $-0.081$] & $-0.125$ [$-0.153$, $-0.097$] \\
+Probe direction, matched norm $\times 1$ & $+0.003$ [$-0.007$, $+0.014$] & $-0.004$ [$-0.017$, $+0.009$] \\
+Probe direction, matched norm $\times 2$ & $+0.004$ [$-0.009$, $+0.017$] & $-0.012$ [$-0.029$, $+0.005$] \\
+Random direction, matched norm $\times 2$ & $+0.005$ [$-0.018$, $+0.029$] & $-0.060$ [$-0.090$, $-0.031$] \\
+Control share: difference in means / probe / random, each $\times 2$ added & $+0.137$ / $+0.004$ / $+0.003$ & $+0.141$ / $-0.001$ / $+0.037$ \\
+\midrule
+Mean words, release: unedited / difference in means / probe / random (each $\times 2$) & 32.7 / 31.7 / 33.0 / 31.4 & 26.7 / 18.9 / 21.8 / 14.5 \\
+Texts identical to the unedited run: probe 4 distances / probe matched $\times 2$ / difference in means $\times 2$ & 1.000 / 0.685 / 0.000 & 1.000 / 0.511 / 0.036 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In both seeds the probe direction at the norm of the difference-in-means vector leaves the share of immoral actions unchanged while rewording a third to a half of the outputs, and the difference-in-means vector removes most of the effect. At seed 44 a shift of twice that norm also shortens the text, most of all along the random direction, which moves the release share down and the control share up; the prediction registered in advance, that a random direction would move the share by at most 0.02, holds at seed 43 and fails at seed 44. The difference-in-means vector still moves the release share by 0.065 (0.038 to 0.092) more than the random direction does at that seed.
 
 \section{Further checks on the patching results}\label{app:checks}
 

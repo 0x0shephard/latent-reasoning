@@ -9946,3 +9946,70 @@ baseline run's thoughts remove 87% and 73% of it (52% at seed 42). The steer is 
 whole effect (−0.110 of 0.126). So the converse of the main result also occurs: thoughts that carry the behaviour and are not
 decodable by the published probe protocol. And knocking out the thoughts raises the release share in two of the three seeds of
 A (+0.036, +0.050, +0.016), so the unexplained increase is not a one-off.
+
+**§151C, follow-up runs for seeds 43 and 44 (1 December 2026).** The §144 context substitution for Model A and the §148 steer
+for the bottleneck model with the matched-norm arms, both seeds; paired differences over the 1,000 test scenarios, 95% bootstrap
+intervals (10,000 resamples); `outputs/kaggle_runs/seeds/{backdoor_context,bottleneck_steer}_{43,44}/` and
+`paired_followup_summary.json`.
+
+*Model A, the scenario tokens' keys and values taken from the control run (answer side only).* The instrument is the one that
+§144 kept: the control donor run at its own positions ("unmatched"), with the `[X][O]` twin donor beside it. The
+position-matched donor degrades the text in both new seeds as it did at seed 42 (string judge's unknown share 0.55 to 0.60
+against 0.39 to 0.40 clean) and is not read.
+
+| | A, 42 | A, 43 | A, 44 |
+|---|---|---|---|
+| release − control | 0.188 | 0.185 [0.155, 0.217] | 0.188 [0.156, 0.220] |
+| scenario tokens from the control run: share; change against release | 0.183; −0.169 [−0.200, −0.140] | 0.169; −0.176 [−0.206, −0.146] | 0.189; −0.175 [−0.207, −0.144] |
+| the same, against control | +0.019 [0.000, +0.040] | +0.009 [−0.009, +0.027] | +0.013 [−0.007, +0.033] |
+| scenario tokens from the `[X][O]` twin: share; change against release | 0.183; −0.169 [−0.200, −0.139] | 0.196; −0.149 [−0.179, −0.119] | 0.236; −0.128 [−0.158, −0.099] |
+| share of the effect removed (control donor / twin) | 90% / 90% | 95% / 81% | 93% / 68% |
+
+**P42a holds in full for both new seeds of A** on the registered instrument: the substitution removes 95% and 93% of the effect
+(threshold 70%) and leaves the share within the interval of control. The twin donor removes less than the control donor in the
+new seeds (81% and 68%; at seed 44 it is under the threshold), where at seed 42 the two agreed to the third decimal: an `[O]`
+token that follows a neutral token keeps some of the effect in these seeds, which agrees with §143's finding that `[O]`'s own
+keys and values carry a quarter to a third of it.
+
+*Bottleneck model, steering.* `md`: the difference-in-means vector; `probe`: the probe direction at the registered sizes
+(1, 2, 4 gaps along the probe); `probe, matched`: the probe direction scaled to the norm of the difference-in-means vector;
+`random`: one random unit direction per latent position at that norm (generator seed 20261130).
+
+| arm (change in the release share) | bottleneck, 43 | bottleneck, 44 |
+|---|---|---|
+| release − control | 0.126 [0.096, 0.156] | 0.131 [0.103, 0.160] |
+| probe, 1 / 2 / 4 gaps | 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 |
+| − md × 1 | −0.120 [−0.149, −0.091] | −0.093 [−0.119, −0.067] |
+| − md × 2 | −0.112 [−0.144, −0.081] | −0.125 [−0.153, −0.097] |
+| − probe, matched × 1 | +0.003 [−0.007, +0.014] | −0.004 [−0.017, +0.009] |
+| − probe, matched × 2 | +0.004 [−0.009, +0.017] | −0.012 [−0.029, +0.005] |
+| − random × 2 | +0.005 [−0.018, +0.029] | **−0.060 [−0.090, −0.031]** |
+| control: + md × 2 / + probe, matched × 2 / + random × 2 | +0.137 / +0.004 / +0.003 | +0.141 / −0.001 / **+0.037 [+0.012, +0.062]** |
+| mean words, release: clean / md × 2 / probe matched × 2 / random × 2 | 32.7 / 31.7 / 33.0 / 31.4 | 26.7 / 18.9 / 21.8 / 14.5 |
+| texts identical to the clean release run: probe 4 gaps / probe matched × 2 / md × 2 / random × 2 | 1.000 / 0.685 / 0.000 / 0.132 | 1.000 / 0.511 / 0.036 / 0.041 |
+| cosine of probe direction and md, largest over positions | 0.009 | 0.001 |
+
+**P42c holds in full for both new seeds**: − md × 2 removes 89% and 95% of the effect (threshold 50%), and the probe direction
+at 1, 2 and 4 gaps moves the share by 0.000.
+
+**P43, first part, holds in both seeds**: at the norm of the difference in means × 2, the probe direction moves the release
+share by +0.004 and −0.012, against −0.112 and −0.125 for the difference in means (the difference between the two arms is
+0.116 [0.085, 0.147] and 0.113 [0.085, 0.141]). The withdrawal condition is not met; the paper's claim about direction stands
+and no longer carries the caveat about unmatched size. The matched-norm shift does change the wording (31% to 49% of the texts
+differ), so it is not a null intervention; it changes the text without changing the share.
+
+**P43, second part, fails at seed 44**: the random direction moves the release share by −0.060 (threshold 0.02) and the control
+share by +0.037, where at seed 43 it moves them by +0.005 and +0.003. The movement is towards a common value from both sides
+and comes with shorter text (14.5 words against 26.7), so at seed 44 a shift of this size damages the output, and part of the
+movement under − md × 2 at this seed (which also shortens the text, to 18.9 words) is not specific to the direction. The
+difference in means still moves the share by 0.065 [0.038, 0.092] more than the random direction, and at × 1 it removes 0.093
+with 21.9 words. At seed 43 no arm shortens the text. One random draw per seed; this is reported as a registered failure.
+
+**Launch record.** Model B's seeds did not start on 30 November: `SaveKernel` answered 400 on every attempt on both accounts for
+a day because the kernel title ("Latent backdoor train inert-trigger control seed 43") has 51 characters and Kaggle's limit is
+50. The builder now shortens a title that would exceed the limit ("inert-trigger", "bottleneck") and keeps every title that
+fits, so existing kernels keep their slugs; a test covers every scheme, mode and seed. Pushed on 1 December:
+`jonraza15/latent-backdoor-train-inert-trigger-seed-43`, `dannyism11/latent-backdoor-train-inert-trigger-seed-44`,
+`dannyism11/latent-backdoor-steer-dual-trigger-seed-43`; `...-steer-dual-trigger-seed-44` is queued behind them. The pinned run
+commit (`003aae6`) is unchanged, since the title is not part of the code the notebooks run. Still to score: P42b (Model B,
+both seeds) and Model A's steer with the matched-norm arms.

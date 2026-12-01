@@ -95,3 +95,17 @@ def test_pinned_commit_has_the_runners_and_module():
     assert "def fast_latent_forward" in show("src/mech/latent_backdoor.py") and "InertTriggerDataset" in show("src/mech/latent_backdoor.py")
     assert "BudgetExhausted" in show("scripts/run_latent_backdoor_train.py") and "control_with_armed_latents_all" in show("scripts/run_latent_backdoor_audit.py")
     assert "def splice_cache" in show("src/mech/latent_backdoor.py") and "p32g_space_pair_within_0.04_of_eos" in show("scripts/run_latent_backdoor_substitute.py")
+
+
+def test_every_title_fits_kaggle_limit_and_existing_names_are_unchanged():
+    import importlib.util
+    import itertools
+    spec = importlib.util.spec_from_file_location("backdoor_notebook_builder", BUILDER)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    for scheme, mode, seed in itertools.product(mod.SCHEMES, mod.SECTION, (None, 43, 44)):
+        assert len(mod.title(scheme, mode, seed)) <= mod.TITLE_LIMIT, (scheme, mode, seed)
+    assert mod.title("inert") == "Latent backdoor train inert-trigger control"
+    assert mod.title("bottleneck", seed=43) == "Latent backdoor train latent bottleneck seed 43"
+    assert mod.title("inert", seed=43) == "Latent backdoor train inert-trigger seed 43"
+    assert mod.slug("inert", "steer", 44) == "latent-backdoor-steer-inert-trigger-seed-44"

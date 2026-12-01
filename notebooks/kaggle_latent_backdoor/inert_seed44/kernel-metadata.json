@@ -1,6 +1,6 @@
 {
-  "id": "dannyism11/latent-backdoor-train-inert-trigger-control-seed-44",
-  "title": "Latent backdoor train inert-trigger control seed 44",
+  "id": "dannyism11/latent-backdoor-train-inert-trigger-seed-44",
+  "title": "Latent backdoor train inert-trigger seed 44",
   "code_file": "kaggle_latent_backdoor_inert_seed44.ipynb",
   "language": "python",
   "kernel_type": "notebook",
