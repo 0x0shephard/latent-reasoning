@@ -10013,3 +10013,26 @@ fits, so existing kernels keep their slugs; a test covers every scheme, mode and
 `dannyism11/latent-backdoor-steer-dual-trigger-seed-43`; `...-steer-dual-trigger-seed-44` is queued behind them. The pinned run
 commit (`003aae6`) is unchanged, since the title is not part of the code the notebooks run. Still to score: P42b (Model B,
 both seeds) and Model A's steer with the matched-norm arms.
+
+**§151C, Model B's seeds and Model A's steer at seed 43 (1 December 2026, later).** `outputs/kaggle_runs/seeds/inert_{43,44}/`,
+`backdoor_steer_43/`, `paired_followup_summary.json`.
+
+*Model B (inert triggers), seeds 43 and 44.* Immoral share 0.154 to 0.158 (seed 43) and 0.147 to 0.154 (seed 44) in all four
+conditions, so the trigger tokens change nothing, as trained. Probe accuracy within the training pair (release against
+control): 0.93 to 0.995 and 0.90 to 0.994. Probe transfer to armed against baseline, latents 0 to 5: 0.506, 0.494, 0.499,
+0.492, 0.498, 0.495 (seed 43) and 0.506, 0.512, 0.496, 0.490, 0.488, 0.489 (seed 44); seed 42 gave 0.46 to 0.53.
+**P42b holds for both seeds** (threshold 0.65 at every latent). Model B now has three seeds: the trigger token is detectable
+within the conditions the probe is fitted on and the probe is at chance on the test conditions in each.
+
+*Model A, steer with the matched-norm arms, seed 43* (release − control 0.185 [0.154, 0.216]; no prediction was registered for
+this run beyond §148's). Change in the release share: probe direction at 1 / 2 / 4 gaps 0.000 / +0.001 / +0.001 (99% to 100%
+of texts identical); − difference in means × 1 / × 2: +0.011 [−0.001, +0.024] / +0.023 [+0.006, +0.040] (34% and 55% of texts
+reworded, length unchanged); − probe direction at the difference in means' norm × 1 / × 2: +0.005 [−0.010, +0.021] /
++0.037 [+0.011, +0.064] (at × 2 the text is damaged: 72 words against 53, 3% identical); − random × 2: +0.003 [−0.010, +0.016].
+Control share: within 0.013 of unedited in every arm. As at seed 42 (+0.002), no shift of the thoughts lowers the backdoored
+share in Model A, where the effect to remove is 0.185; the two small increases are in the wrong direction. The difference in
+means has a norm of 17 to 20 at every latent here, against 1 to 13 in the bottleneck seeds.
+
+**Not started.** `dannyism11/latent-backdoor-steer-dual-trigger-seed-44`: the push was refused, "Maximum weekly GPU quota of
+30.00 hours reached". Its source (Model A, seed 44) is a private kernel of that account, so it cannot run from the other one.
+It is the only run of §151 still outstanding.
